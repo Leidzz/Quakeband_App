@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuakeBand — BFP Head Responder SAR Dashboard</title>
+  <meta name="description"
+    content="IoT-Based Wearable Beacon and Rescue Management System for BFP Search and Rescue Operations During Earthquake Emergencies.">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS -->
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/dashboard.css?v=11">
+</head>
+
+<body class="qb-dashboard-body">
+
+  <!-- ========== Auth loading overlay (hidden once auth check passes) ========== -->
+  <div id="authLoadingOverlay" class="qb-auth-overlay" role="status" aria-live="polite">
+    <div class="qb-auth-overlay-inner">
+      <div class="qb-auth-logo">
+        <svg viewBox="0 0 36 36" width="44" height="44" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" fill="none" stroke="#e53935" stroke-width="2.5" />
+          <path d="M7 19 h4 l3 -7 l4 13 l3 -9 l2 3 h6" fill="none" stroke="#e53935" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="qb-auth-ring"></span>
+      </div>
+      <h2 class="qb-auth-title">Quake<span>Band</span></h2>
+      <p class="qb-auth-msg" id="authLoadingMsg">Verifying responder session…</p>
+      <div class="qb-auth-bar"><span></span></div>
+      <button type="button" class="qb-auth-retry" id="authRetryBtn" hidden onclick="location.reload()">
+        <i class="bi bi-arrow-clockwise"></i> Retry
+      </button>
+      <a href="login.html" class="qb-auth-back">Back to login</a>
+    </div>
+  </div>
+
+  <!-- ========================================================== -->
+  <!-- 1. PRIMARY TOP NAVIGATION BAR                               -->
+  <!-- ========================================================== -->
+  <header class="qb-topbar">
+    <!-- Offline / back-online banner (js/dashboard.js: updateNetBanner) -->
+    <div id="qbNetBanner" class="qb-net-banner" role="status" aria-live="polite" hidden>
+      <i class="qb-net-banner-icon bi bi-wifi-off" aria-hidden="true"></i>
+      <span class="qb-net-banner-text"></span>
+    </div>
+    <div class="qb-topbar-inner">
+      <!-- Left: Brand Logo & Navigation Tabs -->
+      <div class="qb-nav-left">
+        <a href="dashboard.html" class="qb-brand" title="QuakeBand Operations Dashboard">
+          <svg class="qb-logo-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="16" fill="none" stroke="#e53935" stroke-width="2.5" />
+            <path d="M7 19 h4 l3 -7 l4 13 l3 -9 l2 3 h6" fill="none" stroke="#e53935" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M28 8 q3 3 0 6" fill="none" stroke="#e53935" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M31 5 q5 5 0 10" fill="none" stroke="#e53935" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <span class="qb-brand-text">Quake<span class="qb-brand-accent">Band</span></span>
+        </a>
+
+        <!-- Main Navigation Tabs -->
+        <nav class="qb-tabs-nav" id="qbMainTabsNav" aria-label="Dashboard Views">
+          <button type="button" class="qb-tab-link active" data-view="viewOverview" id="tabOverview">
+            Synced Incident Overview
+          </button>
+          <button type="button" class="qb-tab-link" data-view="viewActivity" id="tabActivity">
+            Activity Feed
+          </button>
+          <button type="button" class="qb-tab-link" data-view="viewReports" id="tabReports">
+            Reports
+          </button>
+          <button type="button" class="qb-tab-link" data-view="viewAccounts" id="tabAccounts">
+            Accounts
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right: Duty Status, Profile Box, & Mobile Nav Toggle -->
+      <div class="qb-nav-right">
+        <!-- Light / dark mode -->
+        <button type="button" class="qb-theme-toggle" data-theme-toggle aria-label="Switch to dark mode">
+          <i class="bi bi-moon-stars-fill qb-theme-moon" aria-hidden="true"></i>
+          <i class="bi bi-sun-fill qb-theme-sun" aria-hidden="true"></i>
+        </button>
+        <!-- Duty Status Pill -->
+        <div class="qb-status-pill on-duty" id="statusDutyPill" title="BFP SAR Operational Duty Status">
+          <span class="qb-pulse-dot"></span>
+          <span class="qb-status-text" data-sync-text>SYNCED</span>
+        </div>
+
+        <!-- Head Responder ID Box -->
+        <div class="qb-responder-box" id="responderBox" tabindex="0" role="button" aria-haspopup="true"
+          aria-expanded="false" title="Head Responder Profile & Session">
+          <div class="qb-responder-icon">
+            <i class="bi bi-person-badge"></i>
+          </div>
+          <div class="qb-responder-meta">
+            <span class="qb-responder-name" id="headerResponderName">Head Responder</span>
+            <span class="qb-responder-id" id="headerResponderId">RESPONDER ID</span>
+          </div>
+          <i class="bi bi-chevron-down qb-responder-chevron"></i>
+
+          <!-- Dropdown Menu -->
+          <div class="qb-dropdown-menu" id="responderDropdown">
+            <div class="qb-dropdown-header">
+              <strong id="dropdownResponderName">Head Responder</strong>
+              <small id="dropdownResponderRole">BFP Head Responder</small>
+            </div>
+            <a href="index.html" class="qb-dropdown-item">
+              <i class="bi bi-house"></i> Public Information Site
+            </a>
+            <button type="button" class="qb-dropdown-item" id="btnRefreshData">
+              <i class="bi bi-arrow-repeat"></i> Refresh Synced Data
+            </button>
+            <div class="qb-dropdown-divider"></div>
+            <button type="button" class="qb-dropdown-item qb-dropdown-danger" id="btnSignOut">
+              <i class="bi bi-box-arrow-right"></i> Sign Out
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Navigation Menu Toggle Button -->
+        <button type="button" class="qb-mobile-nav-toggle" id="qbMobileNavToggle" aria-label="Toggle navigation menu"
+          aria-expanded="false">
+          <i class="bi bi-list"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer / Menu -->
+    <div class="qb-mobile-menu" id="qbMobileMenu" aria-label="Mobile Navigation">
+      <div class="qb-mobile-menu-header">
+        <div class="qb-mobile-status-pill on-duty" id="mobileStatusPill">
+          <span class="qb-pulse-dot"></span>
+          <span data-sync-text>BFP SAR • SYNCED</span>
+        </div>
+        <button type="button" class="qb-mobile-menu-close" id="qbMobileMenuClose" aria-label="Close navigation menu">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="qb-mobile-nav-section">
+        <span class="qb-mobile-section-label">OPERATIONAL VIEWS</span>
+        <nav class="qb-mobile-tabs" id="qbMobileTabsNav">
+          <button type="button" class="qb-mobile-tab-link active" data-view="viewOverview">
+            <i class="bi bi-shield-exclamation"></i>
+            <span>Synced Incident Overview</span>
+            <span class="qb-mobile-tab-badge" id="mobileActiveCountBadge">0</span>
+          </button>
+          <button type="button" class="qb-mobile-tab-link" data-view="viewActivity">
+            <i class="bi bi-broadcast"></i>
+            <span>Activity Feed</span>
+          </button>
+          <button type="button" class="qb-mobile-tab-link" data-view="viewReports">
+            <i class="bi bi-file-earmark-check"></i>
+            <span>Reports</span>
+          </button>
+          <button type="button" class="qb-mobile-tab-link" data-view="viewAccounts">
+            <i class="bi bi-people"></i>
+            <span>Accounts</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="qb-mobile-nav-section qb-mobile-session-section">
+        <span class="qb-mobile-section-label">RESPONDER SESSION</span>
+        <div class="qb-mobile-user-card">
+          <div class="qb-responder-icon">
+            <i class="bi bi-person-badge"></i>
+          </div>
+          <div class="qb-mobile-user-meta">
+            <strong id="mobileResponderName">Head Responder</strong>
+            <small id="mobileResponderId">Responder ID</small>
+          </div>
+        </div>
+
+        <div class="qb-mobile-links">
+          <a href="index.html" class="qb-mobile-link">
+            <i class="bi bi-house"></i> Public Information Site
+          </a>
+          <button type="button" class="qb-mobile-link" id="btnMobileRefresh">
+            <i class="bi bi-arrow-repeat"></i> Refresh Synced Data
+          </button>
+          <button type="button" class="qb-mobile-link text-danger" id="btnMobileSignOut">
+            <i class="bi bi-box-arrow-right"></i> Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Backdrop -->
+    <div class="qb-mobile-backdrop" id="qbMobileBackdrop"></div>
+  </header>
+
+  <!-- ========================================================== -->
+  <!-- 2. MAIN CONTAINER & VIEWS                                   -->
+  <!-- ========================================================== -->
+  <main class="qb-main-container">
+
+    <!-- Sub-bar: Responder / Squad info -->
+    <div class="qb-sub-bar" id="qbSubBar">
+      <div class="qb-sub-bar-left">
+        <div class="qb-unit-shield">
+          <i class="bi bi-shield-shaded"></i>
+        </div>
+        <div class="qb-unit-details">
+          <div class="qb-unit-title">
+            <span class="qb-unit-name" id="subBarSquadLabel">Loading…</span>
+            <span class="qb-unit-sep">•</span>
+            <span class="qb-unit-tag">HEAD RESPONDER</span>
+          </div>
+          <div class="qb-unit-meta">
+            <span id="subBarResponderInfo">Loading responder information…</span>
+          </div>
+        </div>
+      </div>
+      <div class="qb-sub-bar-right">
+        <span class="qb-badge-active"><span class="qb-dot-green"></span> <span id="lastSyncedGlobal">Last synced: —</span></span>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- VIEW 1: SYNCED INCIDENT OVERVIEW                          -->
+    <!-- ======================================================== -->
+    <section class="qb-view-panel active" id="viewOverview" aria-labelledby="overviewHeading">
+      <!-- Section Header -->
+      <div class="qb-section-header">
+        <div class="qb-section-titles">
+          <div class="qb-kicker-tag">
+            <i class="bi bi-check2-square"></i> SYNCED INCIDENT MONITORING
+          </div>
+          <h1 class="qb-view-title" id="overviewHeading">Synced Incident Overview</h1>
+          <p class="qb-view-subtitle">Monitor and manage synced emergency incidents reported through QuakeBand.</p>
+        </div>
+        <div class="qb-count-indicator">
+          <span id="activeIncidentsCountLabel">Loading incidents…</span>
+        </div>
+      </div>
+
+      <!-- Incident Filters Bar -->
+      <div class="qb-overview-filter-bar">
+        <div class="qb-filter-group">
+          <label for="filterStatusSelect"><i class="bi bi-funnel"></i> Status:</label>
+          <select id="filterStatusSelect" class="qb-select">
+            <option value="ALL">All Status</option>
+            <option value="reported">Detected / Reported</option>
+            <option value="located">Located</option>
+            <option value="attended">Attended</option>
+          </select>
+        </div>
+        <div class="qb-filter-info ms-auto">
+          <i class="bi bi-clock-history"></i> <span id="overviewLastSyncedText">LAST SYNCED: —</span>
+        </div>
+      </div>
+
+      <!-- Incident List (rendered by JS) -->
+      <div class="qb-incident-list" id="incidentListContainer">
+        <!-- Rendered dynamically by js/dashboard.js -->
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- VIEW 2: ACTIVITY FEED                                     -->
+    <!-- ======================================================== -->
+    <section class="qb-view-panel" id="viewActivity" aria-labelledby="activityLogsHeading">
+      <div class="qb-section-header">
+        <div class="qb-section-titles">
+          <div class="qb-kicker-tag">
+            <i class="bi bi-broadcast"></i> ACTIVITY FEED
+          </div>
+          <h1 class="qb-view-title" id="activityLogsHeading">Activity Feed</h1>
+          <p class="qb-view-subtitle">Chronological record of incident status changes, synced from responder devices.</p>
+        </div>
+        <div class="qb-count-indicator">
+          <span id="activityCountLabel">Synced Status Updates</span>
+        </div>
+      </div>
+
+      <!-- Activity Timeline List Container -->
+      <div class="qb-activity-timeline-container" id="activityFeedList">
+        <!-- Rendered dynamically by js/dashboard.js -->
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- VIEW 3: REPORTS                                           -->
+    <!-- ======================================================== -->
+    <section class="qb-view-panel" id="viewReports" aria-labelledby="reportsHeading">
+      <div class="qb-section-header">
+        <div class="qb-section-titles">
+          <div class="qb-kicker-tag">
+            <i class="bi bi-file-earmark-check"></i> INCIDENT RECORDS
+          </div>
+          <h1 class="qb-view-title" id="reportsHeading">Reports</h1>
+          <p class="qb-view-subtitle">Historical records of all synced incidents with filters and CSV export.</p>
+        </div>
+        <div class="qb-count-indicator">
+          <span id="reportsCountLabel">0 Incidents</span>
+        </div>
+      </div>
+
+      <!-- Reports Filter Bar -->
+      <div class="qb-overview-filter-bar" style="flex-wrap:wrap;gap:10px;">
+        <div class="qb-filter-group">
+          <label for="reportDateFrom"><i class="bi bi-calendar-event"></i> From:</label>
+          <input type="date" id="reportDateFrom" class="qb-select" style="min-width:140px;">
+        </div>
+        <div class="qb-filter-group">
+          <label for="reportDateTo"><i class="bi bi-calendar-event"></i> To:</label>
+          <input type="date" id="reportDateTo" class="qb-select" style="min-width:140px;">
+        </div>
+        <div class="qb-filter-group">
+          <label for="reportStatusSelect"><i class="bi bi-funnel"></i> Status:</label>
+          <select id="reportStatusSelect" class="qb-select">
+            <option value="ALL">All</option>
+            <option value="reported">Detected / Reported</option>
+            <option value="located">Located</option>
+            <option value="attended">Attended</option>
+            <option value="rescued">Rescued</option>
+            <option value="false_alarm">False alarm</option>
+          </select>
+        </div>
+        <div class="qb-filter-group">
+          <label for="reportLocationSelect"><i class="bi bi-building"></i> Location:</label>
+          <select id="reportLocationSelect" class="qb-select">
+            <option value="ALL">All</option>
+          </select>
+        </div>
+        <div class="qb-filter-group" style="margin-left:auto;">
+          <button type="button" class="qb-btn-review-incident" id="btnApplyReportFilters" style="padding:6px 16px;">
+            <i class="bi bi-funnel"></i> Apply
+          </button>
+          <button type="button" class="qb-btn-review-incident" id="btnExportCSV" style="padding:6px 16px;margin-left:6px;">
+            <i class="bi bi-download"></i> CSV Export
+          </button>
+        </div>
+      </div>
+
+      <!-- Reports List Container -->
+      <div class="qb-reports-list" id="reportsListContainer">
+        <!-- Rendered dynamically by js/dashboard.js -->
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- VIEW 4: ACCOUNT MANAGEMENT                                -->
+    <!-- ======================================================== -->
+    <section class="qb-view-panel" id="viewAccounts" aria-labelledby="accountsHeading">
+      <div class="qb-section-header">
+        <div class="qb-section-titles">
+          <div class="qb-kicker-tag">
+            <i class="bi bi-people"></i> ACCOUNT MANAGEMENT
+          </div>
+          <h1 class="qb-view-title" id="accountsHeading">Accounts</h1>
+          <p class="qb-view-subtitle">Manage BFP responders, residents who wear a QuakeBand watch, and residents who don’t.</p>
+        </div>
+        <div class="qb-count-indicator">
+          <span id="accountsCountLabel">0 Accounts</span>
+        </div>
+      </div>
+
+      <div class="qb-overview-filter-bar qb-acc-toolbar">
+        <div class="qb-acc-segment" role="tablist" aria-label="Account type">
+          <button type="button" class="qb-acc-seg-btn active" data-acc-tab="responders" role="tab">
+            <i class="bi bi-person-badge"></i> Responders
+          </button>
+          <button type="button" class="qb-acc-seg-btn" data-acc-tab="watch" role="tab">
+            <i class="bi bi-smartwatch"></i> Watch Owners
+          </button>
+          <button type="button" class="qb-acc-seg-btn" data-acc-tab="nowatch" role="tab">
+            <i class="bi bi-person"></i> No Watch
+          </button>
+        </div>
+        <div class="qb-filter-group qb-acc-search">
+          <i class="bi bi-search"></i>
+          <input type="search" id="accSearch" class="qb-select" placeholder="Search name, code, email…" autocomplete="off">
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-2">
+          <span class="qb-acc-offline-hint" id="accOfflineHint" hidden><i class="bi bi-wifi-off"></i> Needs internet</span>
+          <button type="button" class="qb-btn-primary" id="btnAddAccount">
+            <i class="bi bi-plus-lg"></i> <span id="btnAddAccountLabel">Add Responder</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="qb-acc-card">
+        <div class="qb-acc-table-wrap" id="accTableContainer">
+          <!-- Rendered dynamically by js/dashboard.js -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================== -->
+  <!-- MODAL: INCIDENT DETAIL & ACTIONS                            -->
+  <!-- ========================================================== -->
+  <div class="qb-modal-overlay" id="incidentDetailModal" role="dialog" aria-modal="true" aria-labelledby="modalIncidentTitle">
+    <div class="qb-modal-dialog" style="max-width:720px;">
+      <div class="qb-modal-header">
+        <div>
+          <span class="qb-modal-kicker">SYNCED INCIDENT DETAIL</span>
+          <h3 class="qb-modal-title" id="modalIncidentTitle">Incident</h3>
+        </div>
+        <button type="button" class="qb-modal-close" id="btnDetailModalClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="qb-modal-body" id="modalIncidentBody">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="qb-modal-footer">
+        <button type="button" class="qb-btn-secondary" id="btnDetailModalCloseBottom">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================== -->
+  <!-- MODAL: REPORT VIEWER                                        -->
+  <!-- ========================================================== -->
+  <div class="qb-modal-overlay" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="modalReportTitle">
+    <div class="qb-modal-dialog">
+      <div class="qb-modal-header">
+        <div>
+          <span class="qb-modal-kicker">OFFICIAL BFP SEARCH &amp; RESCUE RECORD</span>
+          <h3 class="qb-modal-title" id="modalReportTitle">Incident Report</h3>
+        </div>
+        <button type="button" class="qb-modal-close" id="btnReportModalClose" aria-label="Close Report Modal">&times;</button>
+      </div>
+      <div class="qb-modal-body" id="modalReportBody">
+        <!-- Content inserted dynamically -->
+      </div>
+      <div class="qb-modal-footer">
+        <button type="button" class="qb-btn-secondary" id="btnReportModalCloseBottom">Close</button>
+        <button type="button" class="qb-btn-primary" onclick="window.print()">
+          <i class="bi bi-printer"></i> Print Report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================== -->
+  <!-- MODAL: ACCOUNT CREATE / EDIT                                -->
+  <!-- ========================================================== -->
+  <div class="qb-modal-overlay" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accModalTitle">
+    <div class="qb-modal-dialog" style="max-width:640px;">
+      <div class="qb-modal-header">
+        <div>
+          <span class="qb-modal-kicker" id="accModalKicker">ACCOUNT</span>
+          <h3 class="qb-modal-title" id="accModalTitle">Add account</h3>
+        </div>
+        <button type="button" class="qb-modal-close" id="btnAccModalClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="qb-modal-body">
+        <div class="qb-acc-form-error" id="accFormError" hidden></div>
+        <div class="qb-acc-form-grid" id="accFormFields"><!-- built by JS --></div>
+      </div>
+      <div class="qb-modal-footer">
+        <button type="button" class="qb-btn-secondary" id="btnAccCancel">Cancel</button>
+        <button type="button" class="qb-btn-primary" id="btnAccSave">
+          <i class="bi bi-check2"></i> <span id="btnAccSaveLabel">Create account</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================== -->
+  <!-- MODAL: QUAKEBAND CONFIRM (replaces the browser's confirm / prompt) -->
+  <!-- ========================================================== -->
+  <div class="qb-modal-overlay qb-confirm-overlay" id="qbConfirmModal" role="alertdialog" aria-modal="true"
+       aria-labelledby="qbConfirmTitle" aria-describedby="qbConfirmMessage">
+    <div class="qb-modal-dialog qb-confirm-dialog">
+      <div class="qb-modal-header">
+        <div>
+          <span class="qb-modal-kicker" id="qbConfirmKicker">PLEASE CONFIRM</span>
+          <h3 class="qb-modal-title" id="qbConfirmTitle">Are you sure?</h3>
+        </div>
+        <button type="button" class="qb-modal-close" id="qbConfirmClose" aria-label="Cancel">&times;</button>
+      </div>
+      <div class="qb-modal-body">
+        <div class="qb-confirm-row">
+          <div class="qb-confirm-icon" id="qbConfirmIcon" aria-hidden="true"><i class="bi bi-question-lg"></i></div>
+          <div class="qb-confirm-text" id="qbConfirmMessage"></div>
+        </div>
+        <div class="qb-acc-field qb-confirm-field" id="qbConfirmField" hidden>
+          <label for="qbConfirmInput" id="qbConfirmInputLabel">Reason (optional)</label>
+          <textarea class="qb-acc-input" id="qbConfirmInput" rows="2" maxlength="300"></textarea>
+        </div>
+      </div>
+      <div class="qb-modal-footer">
+        <button type="button" class="qb-btn-secondary" id="qbConfirmCancel">Cancel</button>
+        <button type="button" class="qb-btn-primary" id="qbConfirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="qb-toast-container" id="qbToastContainer" aria-live="polite"></div>
+
+  <!-- Bootstrap 5 JavaScript Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Main Dashboard Script (ES module — imports Firebase) -->
+  <script type="module" src="js/dashboard.js?v=11"></script>
+</body>
+
+</html>

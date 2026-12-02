@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quickband_background">#121418</color>
+    <color name="quickband_primary">#CB2525</color>
+    <color name="quickband_accent">#E14545</color>
+</resources>

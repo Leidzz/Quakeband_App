@@ -1,0 +1,18 @@
+<resources>
+    <style name="Theme.QuickBand" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/quickband_primary</item>
+        <item name="colorPrimaryVariant">@color/quickband_primary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSecondary">@color/quickband_accent</item>
+        <item name="colorSecondaryVariant">@color/quickband_accent</item>
+        <item name="colorOnSecondary">@android:color/black</item>
+        <item name="colorSurface">@color/quickband_background</item>
+        <item name="colorOnSurface">@android:color/white</item>
+        <item name="android:windowBackground">@color/quickband_background</item>
+        <item name="android:statusBarColor">@color/quickband_background</item>
+        <item name="android:navigationBarColor">@color/quickband_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

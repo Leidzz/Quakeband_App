@@ -1,0 +1,23 @@
+# Android / Gradle build output
+build/
+.gradle/
+.idea/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+*.iml
+*.apk
+*.aab
+
+# Secrets: never commit these
+local.properties
+serviceAccountKey.json
+*.jks
+*.keystore
+
+# Crash logs and OS files
+hs_err_pid*.log
+replay_pid*.log
+.DS_Store
+Thumbs.db

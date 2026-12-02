@@ -1,0 +1,230 @@
+/* ==========================================================================
+   QuakeBand login page (login.html)
+   Identity: a seismograph trace and rescue-vehicle lettering.
+   Type: Archivo, condensed and heavy for headings, normal width for reading.
+   Colour: concrete greys, BFP red for action, beacon amber for "works offline".
+   Light / dark: set on <html data-theme> by js/theme.js.
+   ========================================================================== */
+
+:root {
+  --bg: #f2f3f1;          /* paper */
+  --bg-alt: #e3e6e4;      /* concrete */
+  --surface: #fbfbfa;
+  --ink: #171c20;
+  --ink-2: #4a535a;
+  --line: #c9cfcc;
+  --red: #c8252b;         /* BFP red: actions and the alert */
+  --red-hover: #a81e23;
+  --red-text: #a51d22;
+  --btn-red: #c8252b;
+  --btn-red-hover: #a81e23;
+  --signal: #e8a317;      /* beacon amber: offline / signal */
+  --signal-text: #7d5200;
+  --signal-tint: #fbefd2;
+  --green: #15803d;
+  --stage-1: #c8252b;
+  --stage-2: #2563eb;
+  --stage-3: #64748b;
+  --stage-4: #16a34a;
+  --focus: #2563eb;
+  --header-bg: rgba(242, 243, 241, 0.88);
+
+  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --condensed: 68%;
+  --wrap: 1160px;
+  --gutter: 24px;
+  --radius: 6px;
+}
+
+[data-theme="dark"] {
+  --bg: #12171a;
+  --bg-alt: #182024;
+  --surface: #1d262b;
+  --ink: #e6eae8;
+  --ink-2: #a5afb4;
+  --line: #2f3a40;
+  --red: #e5383f;
+  --red-hover: #f0555b;
+  --red-text: #ff8a8e;
+  --btn-red: #c9262d;
+  --btn-red-hover: #b01f25;
+  --signal: #f2b63a;
+  --signal-text: #f2c766;
+  --signal-tint: #2c2412;
+  --green: #4ade80;
+  --stage-1: #ef4a50;
+  --stage-2: #60a5fa;
+  --stage-3: #94a3b8;
+  --stage-4: #4ade80;
+  --focus: #93c5fd;
+  --header-bg: rgba(18, 23, 26, 0.88);
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;          /* 17px */
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; }
+a { color: inherit; }
+p { margin: 0 0 1em; }
+h1, h2, h3 { margin: 0; color: var(--ink); }
+h2 {
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+::selection { background: var(--btn-red); color: #fff; }
+html { scrollbar-color: var(--ink-2) var(--bg-alt); accent-color: var(--red); }
+input, textarea { caret-color: var(--red); }
+a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+.skip-link {
+  position: absolute; left: -999px; top: 8px; z-index: 100;
+  background: var(--surface); color: var(--ink); padding: 10px 14px; border-radius: var(--radius);
+}
+.skip-link:focus { left: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--header-bg);
+  backdrop-filter: saturate(1.2) blur(10px);
+  -webkit-backdrop-filter: saturate(1.2) blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.top-inner { display: flex; align-items: center; gap: 16px; min-height: 64px; position: relative; }
+.brand {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  font-stretch: 80%; font-weight: 800; font-size: 1.35rem; letter-spacing: 0.01em; text-transform: uppercase;
+}
+.brand svg { width: 28px; height: 28px; color: var(--red); }
+.brand b { color: var(--red); font-weight: 800; }
+
+.nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.nav a {
+  text-decoration: none; color: var(--ink-2); font-weight: 600; font-size: 0.95rem;
+  padding: 10px 12px; border-radius: var(--radius);
+}
+.nav a:hover { color: var(--ink); background: var(--bg-alt); }
+.top-actions { display: flex; align-items: center; gap: 8px; margin-left: 8px; }
+.qb-site:not(:has(.nav)) .top-actions { margin-left: auto; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border-radius: var(--radius);
+  border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer;
+}
+.icon-btn:hover { background: var(--bg-alt); }
+.icon-btn svg { width: 20px; height: 20px; }
+.icon-btn .theme-sun { display: none; }
+[data-theme="dark"] .icon-btn .theme-sun { display: block; }
+[data-theme="dark"] .icon-btn .theme-moon { display: none; }
+.menu-btn { display: none; }
+.nav .nav-login { display: none; }
+
+/* ---------- Buttons ---------- */
+.btn-q {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 22px; border-radius: var(--radius);
+  border: 2px solid transparent; cursor: pointer; text-decoration: none;
+  font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.1;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn-q:active { transform: translateY(1px); }
+.btn-sm { min-height: 40px; padding: 0 14px; font-size: 0.92rem; }
+.btn-block { width: 100%; }
+.btn-red { background: var(--btn-red); color: #fff; }
+.btn-red:hover { background: var(--btn-red-hover); }
+.btn-red:disabled { opacity: .6; cursor: progress; }
+.btn-ghost { border-color: var(--ink); color: var(--ink); background: transparent; }
+.btn-ghost:hover { background: var(--ink); color: var(--bg); }
+.btn-light { background: #fff; color: #a51d22; }
+.btn-light:hover { background: #f3e3e3; }
+
+/* ---------- Login ---------- */
+.login-wrap {
+  position: relative; overflow: hidden;
+  min-height: calc(100vh - 65px); min-height: calc(100dvh - 65px);
+  display: grid; place-items: center; padding: 40px var(--gutter);
+}
+/* the same seismograph trace, faint, behind the card */
+.login-wrap::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 200px; transform: translateY(-50%);
+  background: var(--line);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath d='M0 100 L300 100 L316.9 111.4 L331.8 125.1 L338 72.5 L352.5 56.8 L368.3 45.2 L377.1 144.2 L398.3 147.2 L412.6 167.6 L419.5 39 L443.7 150.1 L453.1 42.2 L478.9 164.5 L486.1 41.1 L515.3 137.5 L523.4 48.1 L546.2 136.3 L566 124.9 L585.1 113.1 L609.1 80.2 L627.1 91.7 L640 98.5 L660 100 L1200 100' fill='none' stroke='black' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath d='M0 100 L300 100 L316.9 111.4 L331.8 125.1 L338 72.5 L352.5 56.8 L368.3 45.2 L377.1 144.2 L398.3 147.2 L412.6 167.6 L419.5 39 L443.7 150.1 L453.1 42.2 L478.9 164.5 L486.1 41.1 L515.3 137.5 L523.4 48.1 L546.2 136.3 L566 124.9 L585.1 113.1 L609.1 80.2 L627.1 91.7 L640 98.5 L660 100 L1200 100' fill='none' stroke='black' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.login-card {
+  position: relative; width: 100%; max-width: 420px;
+  background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--red);
+  border-radius: var(--radius); padding: 32px;
+}
+.login-badge { width: 44px; height: 44px; color: var(--red); margin-bottom: 16px; }
+.login-badge svg { width: 44px; height: 44px; }
+.login-card h1 {
+  font-stretch: 75%; font-weight: 850; font-size: 2.4rem; line-height: 0.95; text-transform: uppercase;
+}
+.login-card .sub { margin: 8px 0 24px; color: var(--ink-2); }
+
+.field-q { margin-bottom: 18px; }
+.field-q label { display: block; font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+.input-q {
+  width: 100%; min-height: 48px; padding: 0 14px;
+  font: inherit; font-size: 1.05rem; color: var(--ink);
+  background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--radius);
+}
+.input-q::placeholder { color: var(--ink-2); opacity: .7; }
+.input-q:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
+.id-row { display: flex; align-items: stretch; }
+.id-prefix {
+  display: inline-flex; align-items: center; padding: 0 12px;
+  font-weight: 800; font-stretch: 80%; letter-spacing: .02em; color: var(--red-text);
+  background: var(--bg-alt); border: 1.5px solid var(--line); border-right: 0; border-radius: var(--radius) 0 0 var(--radius);
+}
+.id-row .input-q { border-radius: 0 var(--radius) var(--radius) 0; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.field-hint { display: block; margin-top: 6px; color: var(--ink-2); font-size: 0.88rem; line-height: 1.4; }
+.pin-row { position: relative; }
+.pin-row .input-q { padding-right: 52px; letter-spacing: .12em; }
+.pin-toggle {
+  position: absolute; right: 2px; top: 2px; bottom: 2px; width: 46px;
+  display: grid; place-items: center; border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.pin-toggle:hover { color: var(--ink); }
+.pin-toggle svg { width: 20px; height: 20px; }
+/* Edge adds its own eye button to password fields; the lock button already shows/hides the PIN */
+.input-q::-ms-reveal, .input-q::-ms-clear { display: none; }
+/* Lock icon: closed while the PIN is hidden, opens (shackle swings up) while it is shown */
+.pin-shackle { transform-box: view-box; transform-origin: 8px 10px; transition: transform .25s ease; }
+.pin-row:has(.input-q[type="text"]) .pin-shackle { transform: rotate(-35deg); }
+@media (prefers-reduced-motion: reduce) { .pin-shackle { transition: none; } }
+.form-message { min-height: 1.4em; margin: 4px 0 12px; font-size: 0.92rem; font-weight: 600; color: var(--red-text); }
+.form-message.success { color: var(--green); }
+.login-note { margin: 18px 0 0; color: var(--ink-2); font-size: 0.9rem; text-align: center; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  :root { --gutter: 16px; }
+  .top-actions .btn-sm { display: none; }
+  .login-card { padding: 24px 20px; }
+}

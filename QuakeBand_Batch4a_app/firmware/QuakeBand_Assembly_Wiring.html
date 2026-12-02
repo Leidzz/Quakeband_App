@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuakeBand watch – assembly wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16191f;--muted:#5b6472;--line:#e3e6eb;--red:#c8252b;--bg:#f6f7f9}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:28px;margin:0;font-weight:800} h1 span{color:var(--red)}
+.sub{color:var(--muted);margin:4px 0 0}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:18px 0}
+h2{font-size:19px;margin:0 0 4px} h2 small{font-weight:600;color:var(--muted);font-size:13px;margin-left:6px}
+p.note{color:var(--muted);margin:2px 0 14px;font-size:14px}
+.fig{overflow-x:auto} .fig svg{display:block;width:100%;min-width:900px;height:auto}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef1f5;color:#3a4250;white-space:nowrap}
+ol.steps{margin:0;padding-left:22px} ol.steps li{margin:0 0 14px} ol.steps li div{color:#333}
+.check{color:#1c7c3a!important;font-size:14px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fcfcfd}
+.card h3{margin:0 0 6px;font-size:15px} .card ul{margin:0;padding-left:18px;font-size:14px}
+.warn{border-color:#f2c4c6;background:#fff6f6} .warn h3{color:var(--red)}
+.q{border-color:#f4dfa8;background:#fffbef}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}
+</style></head><body><main>
+<header><div><h1><span>QuakeBand</span> watch · assembly wiring</h1>
+<p class="sub">Same connections as circuit v7 (touch LCD), redrawn for building it inside the watch. Matches firmware <b>QuakeBand_Watch_v2</b>.</p></div>
+<div class="pill">Source of truth: QuakeBand_Circuit_v7_TouchLCD.svg</div></header>
+
+<section><h2>1 · Wiring diagram <small>point to point</small></h2>
+<p class="note">Every wire you solder is drawn. A dot means the wires are joined; a crossing without a dot is not a connection. The four rails on the left can be one shared wire each, or a tiny strip of perfboard.</p>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 880" font-family="Inter, Segoe UI, Arial, sans-serif">
+<rect width="1180" height="880" fill="#ffffff"/>
+<polyline points="300,36 300,795" fill="none" stroke="#1f1f1f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="325,50 325,760" fill="none" stroke="#d62828" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="375,76 375,830" fill="none" stroke="#1d6fd8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="400,76 400,848" fill="none" stroke="#d99a00" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="28" font-size="1" text-anchor="start" font-weight="400" fill="#222"></text>
+<text x="325" y="42" font-size="1" text-anchor="start" font-weight="400" fill="#222"></text>
+<text x="375" y="52" font-size="1" text-anchor="start" font-weight="400" fill="#222"></text>
+<text x="400" y="52" font-size="1" text-anchor="start" font-weight="400" fill="#222"></text>
+<text x="375" y="70" font-size="11" text-anchor="middle" font-weight="700" fill="#1d6fd8">SDA</text>
+<text x="400" y="70" font-size="11" text-anchor="middle" font-weight="700" fill="#d99a00">SCL</text>
+<text x="294" y="30" font-size="11" text-anchor="end" font-weight="700" fill="#1f1f1f">GND</text>
+<text x="319" y="62" font-size="11" text-anchor="end" font-weight="700" fill="#d62828">3V3</text>
+<rect x="470" y="230" width="160" height="240" rx="10" fill="#f4f6f9" stroke="#555" stroke-width="1.4"/>
+<text x="550.0" y="292" font-size="15" text-anchor="middle" font-weight="700" fill="#222">XIAO</text>
+<text x="550.0" y="310" font-size="12" text-anchor="middle" font-weight="700" fill="#222">nRF52840</text>
+<text x="550.0" y="328" font-size="10" text-anchor="middle" font-weight="400" fill="#777">top view</text>
+<rect x="528.0" y="216" width="44" height="18" rx="5" fill="#9aa3ad" stroke="#555"/>
+<text x="550.0" y="229" font-size="9" text-anchor="middle" font-weight="700" fill="#fff">USB-C</text>
+<line x1="470" y1="260" x2="458" y2="260" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="256.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="264" font-size="11" text-anchor="start" font-weight="600" fill="#222">D0</text>
+<line x1="470" y1="290" x2="458" y2="290" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="286.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="294" font-size="11" text-anchor="start" font-weight="600" fill="#222">D1</text>
+<line x1="470" y1="320" x2="458" y2="320" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="316.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="324" font-size="11" text-anchor="start" font-weight="600" fill="#222">D2</text>
+<line x1="470" y1="350" x2="458" y2="350" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="346.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="354" font-size="11" text-anchor="start" font-weight="600" fill="#222">D3</text>
+<line x1="470" y1="380" x2="458" y2="380" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="376.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="384" font-size="11" text-anchor="start" font-weight="600" fill="#222">D4 SDA</text>
+<line x1="470" y1="410" x2="458" y2="410" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="406.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="414" font-size="11" text-anchor="start" font-weight="600" fill="#222">D5 SCL</text>
+<line x1="470" y1="440" x2="458" y2="440" stroke="#555" stroke-width="2"/>
+<rect x="454.5" y="436.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="476" y="444" font-size="11" text-anchor="start" font-weight="600" fill="#222">D6</text>
+<line x1="630" y1="260" x2="642" y2="260" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="256.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="264" font-size="11" text-anchor="end" font-weight="600" fill="#222">5V</text>
+<line x1="630" y1="290" x2="642" y2="290" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="286.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="294" font-size="11" text-anchor="end" font-weight="600" fill="#222">GND</text>
+<line x1="630" y1="320" x2="642" y2="320" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="316.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="324" font-size="11" text-anchor="end" font-weight="600" fill="#222">3V3</text>
+<line x1="630" y1="350" x2="642" y2="350" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="346.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="354" font-size="11" text-anchor="end" font-weight="600" fill="#222">D10 MOSI</text>
+<line x1="630" y1="380" x2="642" y2="380" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="376.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="384" font-size="11" text-anchor="end" font-weight="600" fill="#222">D9</text>
+<line x1="630" y1="410" x2="642" y2="410" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="406.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="414" font-size="11" text-anchor="end" font-weight="600" fill="#222">D8 SCK</text>
+<line x1="630" y1="440" x2="642" y2="440" stroke="#555" stroke-width="2"/>
+<rect x="638.5" y="436.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="624" y="444" font-size="11" text-anchor="end" font-weight="600" fill="#222">D7</text>
+<text x="646" y="264" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">× not used</text>
+<text x="646" y="384" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">× not used</text>
+<rect x="521" y="454" width="18" height="10" rx="2" fill="#e8d18a" stroke="#7a6212" stroke-dasharray="2 2"/>
+<text x="530" y="448" font-size="10" text-anchor="middle" font-weight="700" fill="#222">BAT+</text>
+<rect x="561" y="454" width="18" height="10" rx="2" fill="#e8d18a" stroke="#7a6212" stroke-dasharray="2 2"/>
+<text x="570" y="448" font-size="10" text-anchor="middle" font-weight="700" fill="#222">BAT−</text>
+<text x="550.0" y="430" font-size="9" text-anchor="middle" font-weight="400" fill="#777" font-style="italic">pads under the board</text>
+<rect x="90" y="80" width="150" height="194" rx="10" fill="#f4f6f9" stroke="#555" stroke-width="1.4"/>
+<text x="165.0" y="72" font-size="14" text-anchor="middle" font-weight="700" fill="#222">ADXL345</text>
+<text x="165.0" y="290" font-size="11" text-anchor="middle" font-weight="400" fill="#555">CS→3V3 · SDO→GND · 0x53 · glue firm</text>
+<line x1="240" y1="100" x2="252" y2="100" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="96.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="104" font-size="11" text-anchor="end" font-weight="600" fill="#222">GND</text>
+<line x1="240" y1="122" x2="252" y2="122" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="118.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="126" font-size="11" text-anchor="end" font-weight="600" fill="#222">VCC</text>
+<line x1="240" y1="144" x2="252" y2="144" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="140.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="148" font-size="11" text-anchor="end" font-weight="600" fill="#222">CS</text>
+<line x1="240" y1="166" x2="252" y2="166" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="162.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="170" font-size="11" text-anchor="end" font-weight="600" fill="#222">INT1</text>
+<text x="266" y="170" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">×  not connected</text>
+<line x1="240" y1="188" x2="252" y2="188" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="184.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="192" font-size="11" text-anchor="end" font-weight="600" fill="#222">INT2</text>
+<text x="266" y="192" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">×  not connected</text>
+<line x1="240" y1="210" x2="252" y2="210" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="206.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="214" font-size="11" text-anchor="end" font-weight="600" fill="#222">SDO</text>
+<line x1="240" y1="232" x2="252" y2="232" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="228.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="236" font-size="11" text-anchor="end" font-weight="600" fill="#222">SDA</text>
+<line x1="240" y1="254" x2="252" y2="254" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="250.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="258" font-size="11" text-anchor="end" font-weight="600" fill="#222">SCL</text>
+<rect x="90" y="320" width="150" height="165" rx="10" fill="#f4f6f9" stroke="#555" stroke-width="1.4"/>
+<text x="165.0" y="312" font-size="14" text-anchor="middle" font-weight="700" fill="#222">MAX30102</text>
+<text x="165.0" y="501" font-size="11" text-anchor="middle" font-weight="400" fill="#555">0x57 · faces the skin</text>
+<line x1="240" y1="340" x2="252" y2="340" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="336.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="344" font-size="11" text-anchor="end" font-weight="600" fill="#222">VIN</text>
+<line x1="240" y1="361" x2="252" y2="361" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="357.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="365" font-size="11" text-anchor="end" font-weight="600" fill="#222">SDA</text>
+<line x1="240" y1="382" x2="252" y2="382" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="378.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="386" font-size="11" text-anchor="end" font-weight="600" fill="#222">SCL</text>
+<line x1="240" y1="403" x2="252" y2="403" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="399.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="407" font-size="11" text-anchor="end" font-weight="600" fill="#222">INT</text>
+<text x="266" y="407" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">×  not connected</text>
+<line x1="240" y1="424" x2="252" y2="424" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="420.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="428" font-size="11" text-anchor="end" font-weight="600" fill="#222">IRD</text>
+<text x="266" y="428" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">×  not connected</text>
+<line x1="240" y1="445" x2="252" y2="445" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="441.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="449" font-size="11" text-anchor="end" font-weight="600" fill="#222">RD</text>
+<text x="266" y="449" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">×  not connected</text>
+<line x1="240" y1="466" x2="252" y2="466" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="462.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="470" font-size="11" text-anchor="end" font-weight="600" fill="#222">GND</text>
+<rect x="90" y="545" width="150" height="128" rx="10" fill="#f4f6f9" stroke="#555" stroke-width="1.4"/>
+<text x="165.0" y="537" font-size="14" text-anchor="middle" font-weight="700" fill="#222">DS3231 RTC</text>
+<text x="165.0" y="689" font-size="11" text-anchor="middle" font-weight="400" fill="#555">0x68 · coin cell BT2 on its back</text>
+<line x1="240" y1="565" x2="252" y2="565" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="561.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="569" font-size="11" text-anchor="end" font-weight="600" fill="#222">VCC</text>
+<line x1="240" y1="587" x2="252" y2="587" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="583.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="591" font-size="11" text-anchor="end" font-weight="600" fill="#222">GND</text>
+<line x1="240" y1="609" x2="252" y2="609" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="605.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="613" font-size="11" text-anchor="end" font-weight="600" fill="#222">SDA</text>
+<line x1="240" y1="631" x2="252" y2="631" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="627.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="635" font-size="11" text-anchor="end" font-weight="600" fill="#222">SCL</text>
+<line x1="240" y1="653" x2="252" y2="653" stroke="#555" stroke-width="2"/>
+<rect x="248.5" y="649.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="234" y="657" font-size="11" text-anchor="end" font-weight="600" fill="#222">NC</text>
+<text x="266" y="657" font-size="10" text-anchor="start" font-weight="400" fill="#999" font-style="italic">×  not connected</text>
+<polyline points="252,100 300,100" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="100" r="4.2" fill="#1f1f1f"/>
+<polyline points="252,122 325,122" fill="none" stroke="#d62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="325" cy="122" r="4.2" fill="#d62828"/>
+<polyline points="252,232 375,232" fill="none" stroke="#1d6fd8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="375" cy="232" r="4.2" fill="#1d6fd8"/>
+<polyline points="252,254 400,254" fill="none" stroke="#d99a00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="254" r="4.2" fill="#d99a00"/>
+<polyline points="252,340 325,340" fill="none" stroke="#d62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="325" cy="340" r="4.2" fill="#d62828"/>
+<polyline points="252,361 375,361" fill="none" stroke="#1d6fd8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="375" cy="361" r="4.2" fill="#1d6fd8"/>
+<polyline points="252,382 400,382" fill="none" stroke="#d99a00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="382" r="4.2" fill="#d99a00"/>
+<polyline points="252,466 300,466" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="466" r="4.2" fill="#1f1f1f"/>
+<polyline points="252,565 325,565" fill="none" stroke="#d62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="325" cy="565" r="4.2" fill="#d62828"/>
+<polyline points="252,587 300,587" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="587" r="4.2" fill="#1f1f1f"/>
+<polyline points="252,609 375,609" fill="none" stroke="#1d6fd8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="375" cy="609" r="4.2" fill="#1d6fd8"/>
+<polyline points="252,631 400,631" fill="none" stroke="#d99a00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="631" r="4.2" fill="#d99a00"/>
+<polyline points="252,144 325,144" fill="none" stroke="#d62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="325" cy="144" r="4.2" fill="#d62828"/>
+<polyline points="252,210 300,210" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="210" r="4.2" fill="#1f1f1f"/>
+<polyline points="458,380 375,380" fill="none" stroke="#1d6fd8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="375" cy="380" r="4.2" fill="#1d6fd8"/>
+<polyline points="458,410 400,410" fill="none" stroke="#d99a00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="400" cy="410" r="4.2" fill="#d99a00"/>
+<rect x="930" y="120" width="190" height="350" rx="14" fill="#f4f6f9" stroke="#555" stroke-width="1.4"/>
+<rect x="988" y="150" width="112" height="290" rx="16" fill="#11151c"/>
+<text x="1044" y="290" font-size="13" text-anchor="middle" font-weight="700" fill="#fff">1.69"</text>
+<text x="1044" y="308" font-size="11" text-anchor="middle" font-weight="400" fill="#cfd5de">240×280</text>
+<text x="1025" y="112" font-size="14" text-anchor="middle" font-weight="700" fill="#222">1.69" Touch LCD</text>
+<text x="1025" y="488" font-size="11" text-anchor="middle" font-weight="400" fill="#555">ST7789V2 + CST816T (touch 0x15)</text>
+<text x="1025" y="503" font-size="11" text-anchor="middle" font-weight="700" fill="#c0392b">pin order differs per seller: match by NAME</text>
+<line x1="930" y1="146" x2="918" y2="146" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="142.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="150" font-size="11" text-anchor="start" font-weight="600" fill="#222">VCC</text>
+<line x1="930" y1="172" x2="918" y2="172" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="168.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="176" font-size="11" text-anchor="start" font-weight="600" fill="#222">GND</text>
+<line x1="930" y1="198" x2="918" y2="198" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="194.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="202" font-size="11" text-anchor="start" font-weight="600" fill="#222">DIN</text>
+<line x1="930" y1="224" x2="918" y2="224" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="220.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="228" font-size="11" text-anchor="start" font-weight="600" fill="#222">CLK</text>
+<line x1="930" y1="250" x2="918" y2="250" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="246.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="254" font-size="11" text-anchor="start" font-weight="600" fill="#222">CS</text>
+<line x1="930" y1="276" x2="918" y2="276" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="272.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="280" font-size="11" text-anchor="start" font-weight="600" fill="#222">DC</text>
+<line x1="930" y1="302" x2="918" y2="302" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="298.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="306" font-size="11" text-anchor="start" font-weight="600" fill="#222">RST</text>
+<line x1="930" y1="328" x2="918" y2="328" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="324.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="332" font-size="11" text-anchor="start" font-weight="600" fill="#222">BL</text>
+<line x1="930" y1="354" x2="918" y2="354" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="350.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="358" font-size="11" text-anchor="start" font-weight="600" fill="#222">TP_SDA</text>
+<line x1="930" y1="380" x2="918" y2="380" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="376.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="384" font-size="11" text-anchor="start" font-weight="600" fill="#222">TP_SCL</text>
+<line x1="930" y1="406" x2="918" y2="406" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="402.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="410" font-size="11" text-anchor="start" font-weight="600" fill="#222">TP_RST</text>
+<line x1="930" y1="432" x2="918" y2="432" stroke="#555" stroke-width="2"/>
+<rect x="914.5" y="428.5" width="7" height="7" fill="#c9a227" stroke="#7a6212"/>
+<text x="936" y="436" font-size="11" text-anchor="start" font-weight="600" fill="#222">TP_INT</text>
+<polyline points="642,290 660,290 660,36 300,36" fill="none" stroke="#1f1f1f" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="642,320 676,320 676,50" fill="none" stroke="#d62828" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="676,50 325,50" fill="none" stroke="#d62828" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="676" cy="50" r="4.2" fill="#d62828"/>
+<polyline points="918,146 676,146" fill="none" stroke="#d62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="676" cy="146" r="4.2" fill="#d62828"/>
+<polyline points="660,36 660,172 918,172" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="660" cy="172" r="4.2" fill="#1f1f1f"/>
+<polyline points="918,250 896,250 896,172" fill="none" stroke="#1f1f1f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="896" cy="172" r="4.2" fill="#1f1f1f"/>
+<text x="892" y="265" font-size="9" text-anchor="end" font-weight="400" fill="#444">CS → GND</text>
+<polyline points="642,350 740,350 740,198 918,198" fill="none" stroke="#239b45" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="642,410 756,410 756,224 918,224" fill="none" stroke="#239b45" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="642,440 724,440 724,328 918,328" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="458,440 436,440 436,206 772,206 772,276" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="772,276 918,276" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="458,320 446,320 446,194 788,194 788,406" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="788,302 918,302" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="788" cy="302" r="4.2" fill="#7b3fb5"/>
+<polyline points="788,406 918,406" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="788" cy="406" r="4.2" fill="#7b3fb5"/>
+<polyline points="458,290 456,290 456,182 804,182 804,432" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="804,432 918,432" fill="none" stroke="#7b3fb5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="375,830 692,830 692,354 918,354" fill="none" stroke="#1d6fd8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="400,848 708,848 708,380 918,380" fill="none" stroke="#d99a00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="530,464 530,520" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="570,464 570,520" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="505" y="520" width="90" height="46" rx="8" fill="#fde7ef" stroke="#c2185b" stroke-width="1.4"/>
+<text x="550" y="540" font-size="12" text-anchor="middle" font-weight="700" fill="#8a1040">BT1 LiPo</text>
+<text x="550" y="556" font-size="9" text-anchor="middle" font-weight="400" fill="#8a1040">3.7 V · 150–300 mAh</text>
+<text x="526" y="516" font-size="9" text-anchor="end" font-weight="700" fill="#c2185b">+ red</text>
+<text x="574" y="516" font-size="9" text-anchor="start" font-weight="700" fill="#222">− black</text>
+<polyline points="458,350 426,350 426,740 226,740" fill="none" stroke="#e46c0a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="214" cy="740" r="4" fill="#fff" stroke="#333" stroke-width="2"/>
+<circle cx="176" cy="740" r="4" fill="#fff" stroke="#333" stroke-width="2"/>
+<polyline points="172,728 218,728" fill="none" stroke="#333" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="195,728 195,718" fill="none" stroke="#333" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="195" y="710" font-size="11" text-anchor="middle" font-weight="700" fill="#222">SW1 side button</text>
+<text x="195" y="762" font-size="9" text-anchor="middle" font-weight="400" fill="#666">internal pull-up, no resistor</text>
+<polyline points="172,740 140,740 140,795 300,795" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="795" r="4.2" fill="#1f1f1f"/>
+<polyline points="458,260 416,260 416,660 470,660" fill="none" stroke="#e46c0a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="470" y="653" width="44" height="14" rx="3" fill="#fff6e0" stroke="#333"/>
+<text x="492" y="648" font-size="10" text-anchor="middle" font-weight="700" fill="#222">R1 1 kΩ</text>
+<polyline points="514,660 590,660" fill="none" stroke="#e46c0a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="608" cy="660" r="24" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<polyline points="590,660 598,660" fill="none" stroke="#333" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="598,646 598,674" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="598,653 618,640 618,620" fill="none" stroke="#333" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="598,667 618,680 618,700" fill="none" stroke="#333" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="618,680 607,679 613,671" fill="#333"/>
+<text x="470" y="694" font-size="10" text-anchor="start" font-weight="700" fill="#222">Q1 2N2222 (NPN)</text>
+<text x="470" y="708" font-size="9" text-anchor="start" font-weight="400" fill="#c0392b">check YOUR pinout (E B C)</text>
+<polyline points="618,700 618,775 300,775" fill="none" stroke="#1f1f1f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="300" cy="775" r="4.2" fill="#1f1f1f"/>
+<polyline points="618,620 618,618" fill="none" stroke="#333" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="618" cy="583" r="18" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="618" y="588" font-size="14" text-anchor="middle" font-weight="700" fill="#222">M</text>
+<polyline points="618,556 618,530" fill="none" stroke="#d62828" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="618,612 664,612 664,585" fill="none" stroke="#333" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="656,585 672,585 664,569" fill="#333"/>
+<polyline points="654,567 674,567" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="664,567 664,530 618,530" fill="none" stroke="#d62828" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="618" cy="530" r="4.2" fill="#d62828"/>
+<circle cx="618" cy="612" r="4.2" fill="#333"/>
+<text x="684" y="560" font-size="11" text-anchor="start" font-weight="700" fill="#222">M1 vibration motor</text>
+<text x="684" y="574" font-size="9" text-anchor="start" font-weight="400" fill="#555">+ (red) → 3V3, − (blue) → Q1 collector</text>
+<text x="684" y="590" font-size="9" text-anchor="start" font-weight="700" fill="#444">Df 1N4148 across the motor:</text>
+<text x="684" y="604" font-size="9" text-anchor="start" font-weight="400" fill="#555">bar (cathode) on the 3V3 side</text>
+<polyline points="664,530 676,530 676,320" fill="none" stroke="#d62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="676" cy="320" r="4.2" fill="#d62828"/>
+<rect x="800" y="660" width="370" height="200" rx="10" fill="#fafbfc" stroke="#ccc"/>
+<text x="814" y="682" font-size="12" text-anchor="start" font-weight="700" fill="#222">Wire colours (suggested)</text>
+<polyline points="814,700 840,700" fill="none" stroke="#d62828" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="848" y="704" font-size="10" text-anchor="start" font-weight="400" fill="#222">3V3 power</text>
+<polyline points="814,722 840,722" fill="none" stroke="#1f1f1f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="848" y="726" font-size="10" text-anchor="start" font-weight="400" fill="#222">GND</text>
+<polyline points="814,744 840,744" fill="none" stroke="#1d6fd8" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="848" y="748" font-size="10" text-anchor="start" font-weight="400" fill="#222">I2C SDA (D4)</text>
+<polyline points="814,766 840,766" fill="none" stroke="#d99a00" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="848" y="770" font-size="10" text-anchor="start" font-weight="400" fill="#222">I2C SCL (D5)</text>
+<polyline points="994,700 1020,700" fill="none" stroke="#239b45" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1028" y="704" font-size="10" text-anchor="start" font-weight="400" fill="#222">LCD SPI (D8, D10)</text>
+<polyline points="994,722 1020,722" fill="none" stroke="#7b3fb5" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1028" y="726" font-size="10" text-anchor="start" font-weight="400" fill="#222">LCD control (D1 D2 D6 D7)</text>
+<polyline points="994,744 1020,744" fill="none" stroke="#e46c0a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1028" y="748" font-size="10" text-anchor="start" font-weight="400" fill="#222">Button D3 · motor D0</text>
+<polyline points="994,766 1020,766" fill="none" stroke="#c2185b" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1028" y="770" font-size="10" text-anchor="start" font-weight="400" fill="#222">Battery +</text>
+<text x="814" y="808" font-size="10" text-anchor="start" font-weight="700" fill="#222">● dot = joined (solder)</text>
+<text x="814" y="824" font-size="10" text-anchor="start" font-weight="400" fill="#222">Lines that cross without a dot are NOT joined.</text>
+<text x="814" y="840" font-size="10" text-anchor="start" font-weight="400" fill="#222">Rails = one shared wire or pad strip per net.</text>
+</svg></div></section>
+
+<section><h2>2 · Wire list <small>tick these off while soldering</small></h2>
+<div class="fig"><table><thead><tr><th>Group</th><th>From</th><th>To</th><th>Colour</th><th>Notes</th></tr></thead><tbody><tr><td><span class='tag'>Power</span></td><td>XIAO 3V3</td><td>3V3 rail → ADXL VCC + CS, MAX VIN, DS3231 VCC, LCD VCC, motor +, diode bar</td><td>Red</td><td>One rail or a small pad strip; keep it short</td></tr>
+<tr><td><span class='tag'>Power</span></td><td>XIAO GND</td><td>GND rail → every GND, ADXL SDO, LCD CS, Q1 emitter, SW1</td><td>Black</td><td>All grounds meet here</td></tr>
+<tr><td><span class='tag'>Battery</span></td><td>XIAO BAT+ pad (underside)</td><td>LiPo red (+)</td><td>Red/pink</td><td>Check polarity twice; solder last</td></tr>
+<tr><td><span class='tag'>Battery</span></td><td>XIAO BAT− pad (underside)</td><td>LiPo black (−)</td><td>Black</td><td></td></tr>
+<tr><td><span class='tag'>I2C</span></td><td>XIAO D4 (SDA)</td><td>SDA rail → ADXL SDA, MAX SDA, DS3231 SDA, LCD TP_SDA</td><td>Blue</td><td>Keep I2C wires short and away from the motor</td></tr>
+<tr><td><span class='tag'>I2C</span></td><td>XIAO D5 (SCL)</td><td>SCL rail → ADXL SCL, MAX SCL, DS3231 SCL, LCD TP_SCL</td><td>Yellow</td><td></td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>XIAO D8 (SCK)</td><td>LCD CLK</td><td>Green</td><td>SPI</td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>XIAO D10 (MOSI)</td><td>LCD DIN</td><td>Green</td><td>SPI</td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>XIAO D6</td><td>LCD DC</td><td>Purple</td><td></td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>XIAO D7</td><td>LCD BL</td><td>Purple</td><td>Backlight PWM</td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>XIAO D2</td><td>LCD RST and LCD TP_RST (joined)</td><td>Purple</td><td>One wire from D2, split at the LCD</td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>XIAO D1</td><td>LCD TP_INT</td><td>Purple</td><td>Touch interrupt</td></tr>
+<tr><td><span class='tag'>LCD</span></td><td>LCD CS</td><td>LCD GND</td><td>Black</td><td>Short jumper on the LCD module</td></tr>
+<tr><td><span class='tag'>Motor</span></td><td>XIAO D0</td><td>R1 1 kΩ → Q1 base</td><td>Orange</td><td>Not the 1 MΩ: the motor would barely spin</td></tr>
+<tr><td><span class='tag'>Motor</span></td><td>Q1 collector</td><td>Motor − (blue)</td><td>—</td><td>Check your 2N2222 pinout first</td></tr>
+<tr><td><span class='tag'>Motor</span></td><td>Motor + (red)</td><td>3V3</td><td>Red</td><td></td></tr>
+<tr><td><span class='tag'>Motor</span></td><td>Df 1N4148</td><td>Across the motor, bar (cathode) to 3V3</td><td>—</td><td>Protects Q1 from motor spikes</td></tr>
+<tr><td><span class='tag'>Button</span></td><td>XIAO D3</td><td>SW1 one leg; other leg → GND</td><td>Orange</td><td>Internal pull-up, no resistor</td></tr>
+<tr><td><span class='tag'>Not used</span></td><td>ADXL INT1/INT2, MAX INT/IRD/RD, DS3231 NC, XIAO 5V, D9</td><td>—</td><td>—</td><td>Leave empty (firmware v2 polls the sensors)</td></tr></tbody></table></div></section>
+
+<section><h2>3 · How it stacks inside the case <small>suggested</small></h2>
+<p class="note">A watch is built in layers. Boards sit between the screen and the battery, with insulation tape on both sides.</p>
+<div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Inter, Segoe UI, Arial, sans-serif"><rect width="1000" height="470" fill="#fff"/>
+<text x="40" y="34" font-size="13" text-anchor="start" font-weight="700" fill="#222">Side view (cut through the middle) · top = screen, bottom = wrist</text>
+<path d="M106,70 h488 v300 a20,20 0 0 1 -20,20 h-448 a20,20 0 0 1 -20,-20 z" fill="#eef1f5" stroke="#444" stroke-width="2"/>
+<rect x="30" y="210" width="80" height="26" rx="8" fill="#d9dde3" stroke="#555" stroke-width="1.4"/>
+<rect x="590" y="210" width="80" height="26" rx="8" fill="#d9dde3" stroke="#555" stroke-width="1.4"/>
+<text x="70" y="254" font-size="10" text-anchor="middle" font-weight="400" fill="#666">strap</text>
+<text x="630" y="254" font-size="10" text-anchor="middle" font-weight="400" fill="#666">strap</text>
+<rect x="120" y="78" width="460" height="12" rx="3" fill="#cfe8ff" stroke="#5a8bb0" stroke-width="1.4"/>
+<rect x="126" y="92" width="448" height="36" rx="5" fill="#11151c" stroke="#000" stroke-width="1.4"/>
+<rect x="126" y="130" width="448" height="6" rx="2" fill="#f3b33d" stroke="#a8781b" stroke-width="1.4"/>
+<rect x="134" y="140" width="150" height="30" rx="4" fill="#2f6b3a" stroke="#1d4524" stroke-width="1.4"/>
+<text x="209" y="160" font-size="11" text-anchor="middle" font-weight="700" fill="#fff">XIAO</text>
+<rect x="292" y="144" width="92" height="24" rx="4" fill="#245ea8" stroke="#173d6e" stroke-width="1.4"/>
+<text x="338" y="161" font-size="10" text-anchor="middle" font-weight="700" fill="#fff">DS3231</text>
+<rect x="392" y="144" width="92" height="24" rx="4" fill="#7a3fb0" stroke="#4e2775" stroke-width="1.4"/>
+<text x="438" y="161" font-size="10" text-anchor="middle" font-weight="700" fill="#fff">ADXL345</text>
+<rect x="492" y="146" width="74" height="20" rx="4" fill="#fff6e0" stroke="#8a6d1f" stroke-width="1.4"/>
+<text x="529" y="160" font-size="9" text-anchor="middle" font-weight="700" fill="#6b5310">R1 Q1 Df</text>
+<rect x="126" y="176" width="448" height="6" rx="2" fill="#f3b33d" stroke="#a8781b" stroke-width="1.4"/>
+<rect x="150" y="186" width="400" height="46" rx="10" fill="#f8c6d7" stroke="#c2185b" stroke-width="1.4"/>
+<text x="350.0" y="214" font-size="12" text-anchor="middle" font-weight="700" fill="#8a1040">LiPo BT1</text>
+<rect x="160" y="244" width="64" height="30" rx="15" fill="#d0d4da" stroke="#555" stroke-width="1.4"/>
+<text x="192" y="264" font-size="11" text-anchor="middle" font-weight="700" fill="#222">M1</text>
+<rect x="310.0" y="242" width="80" height="34" rx="4" fill="#6b2e8f" stroke="#3f1a55" stroke-width="1.4"/>
+<text x="350.0" y="264" font-size="10" text-anchor="middle" font-weight="700" fill="#fff">MAX30102</text>
+<rect x="328.0" y="388" width="44" height="5" fill="#9fd3ff" stroke="#3a7ab3"/>
+<rect x="590" y="142" width="18" height="22" rx="4" fill="#c8253b" stroke="#7d1020" stroke-width="1.4"/>
+<text x="599" y="134" font-size="10" text-anchor="middle" font-weight="700" fill="#c8253b">SW1</text>
+<rect x="90" y="146" width="18" height="16" rx="3" fill="#9aa3ad" stroke="#555" stroke-width="1.4"/>
+<text x="99" y="134" font-size="10" text-anchor="middle" font-weight="700" fill="#555">USB-C</text>
+<line x1="566" y1="84" x2="650" y2="70" stroke="#888" stroke-width="1"/>
+<circle cx="566" cy="84" r="2.5" fill="#888"/>
+<text x="656" y="74" font-size="12" text-anchor="start" font-weight="700" fill="#222">Cover / clear window</text>
+<text x="656" y="89" font-size="10" text-anchor="start" font-weight="400" fill="#666">protects the LCD</text>
+<line x1="566" y1="110" x2="650" y2="108" stroke="#888" stroke-width="1"/>
+<circle cx="566" cy="110" r="2.5" fill="#888"/>
+<text x="656" y="112" font-size="12" text-anchor="start" font-weight="700" fill="#222">1.69" touch LCD</text>
+<text x="656" y="127" font-size="10" text-anchor="start" font-weight="400" fill="#666">face up; flat cable folds down to the board layer</text>
+<line x1="566" y1="133" x2="650" y2="150" stroke="#888" stroke-width="1"/>
+<circle cx="566" cy="133" r="2.5" fill="#888"/>
+<text x="656" y="154" font-size="12" text-anchor="start" font-weight="700" fill="#222">Kapton tape</text>
+<text x="656" y="169" font-size="10" text-anchor="start" font-weight="400" fill="#666">insulates the LCD back from the boards</text>
+<line x1="566" y1="155" x2="650" y2="192" stroke="#888" stroke-width="1"/>
+<circle cx="566" cy="155" r="2.5" fill="#888"/>
+<text x="656" y="196" font-size="12" text-anchor="start" font-weight="700" fill="#222">Board layer</text>
+<text x="656" y="211" font-size="10" text-anchor="start" font-weight="400" fill="#666">XIAO (USB-C at the case edge), DS3231, ADXL345, R1/Q1/Df</text>
+<line x1="566" y1="179" x2="650" y2="238" stroke="#888" stroke-width="1"/>
+<circle cx="566" cy="179" r="2.5" fill="#888"/>
+<text x="656" y="242" font-size="12" text-anchor="start" font-weight="700" fill="#222">Kapton tape</text>
+<text x="656" y="257" font-size="10" text-anchor="start" font-weight="400" fill="#666">no bare pin may touch the battery</text>
+<line x1="540" y1="209" x2="650" y2="280" stroke="#888" stroke-width="1"/>
+<circle cx="540" cy="209" r="2.5" fill="#888"/>
+<text x="656" y="284" font-size="12" text-anchor="start" font-weight="700" fill="#222">LiPo BT1</text>
+<text x="656" y="299" font-size="10" text-anchor="start" font-weight="400" fill="#666">under the boards; wires to BAT+ / BAT− pads</text>
+<line x1="224" y1="258" x2="650" y2="364" stroke="#888" stroke-width="1"/>
+<circle cx="224" cy="258" r="2.5" fill="#888"/>
+<text x="656" y="368" font-size="12" text-anchor="start" font-weight="700" fill="#222">Vibration motor M1</text>
+<text x="656" y="383" font-size="10" text-anchor="start" font-weight="400" fill="#666">glued to the bottom shell</text>
+<line x1="390.0" y1="258" x2="650" y2="322" stroke="#888" stroke-width="1"/>
+<circle cx="390.0" cy="258" r="2.5" fill="#888"/>
+<text x="656" y="326" font-size="12" text-anchor="start" font-weight="700" fill="#222">MAX30102 + window</text>
+<text x="656" y="341" font-size="10" text-anchor="start" font-weight="400" fill="#666">sensor faces the wrist through a clear window</text>
+<text x="40" y="440" font-size="11" text-anchor="start" font-weight="700" fill="#c0392b">Suggested order only. Measure your own case and modules: sizes on this drawing are not to scale.</text>
+</svg></div></section>
+
+<section><h2>4 · Build order <small>test after every step</small></h2>
+<ol class="steps"><li><b>XIAO + power rails</b><div>Solder short 3V3 and GND leads (or a small pad strip). Upload the firmware over USB before anything else is attached.</div><div class='check'>✓ Boot screen appears on Serial; no smoke, XIAO not hot.</div></li>
+<li><b>I2C sensors one by one</b><div>ADXL345 → DS3231 → MAX30102 on the SDA/SCL rails. Set ADXL CS→3V3 and SDO→GND.</div><div class='check'>✓ After each one, the boot line shows it OK. Expected scan: 0x53, 0x68, 0x57.</div></li>
+<li><b>LCD + touch</b><div>VCC, GND, CLK D8, DIN D10, DC D6, BL D7, RST+TP_RST D2, TP_INT D1, TP_SDA/TP_SCL to the rails, CS to GND.</div><div class='check'>✓ Watch face shows; tapping a tile opens its page; scan adds 0x15.</div></li>
+<li><b>Motor driver</b><div>R1 1 kΩ, Q1, Df across the motor. Insulate the legs with heat-shrink.</div><div class='check'>✓ Vibration on boot; a short buzz when you tap a button on the screen.</div></li>
+<li><b>Button</b><div>D3 to one leg, GND to the other, mounted through the side wall.</div><div class='check'>✓ Short press returns to the face; 3 s hold opens the SOS countdown.</div></li>
+<li><b>Battery (last)</b><div>Unplug USB. Kapton over the boards, then solder the LiPo to BAT+ / BAT− with the right polarity.</div><div class='check'>✓ Watch runs without USB; Watch info shows a battery %. Plug USB to charge.</div></li>
+<li><b>Close the case</b><div>Fold the LCD cable, add Kapton between layers, glue the ADXL345 flat and firm, MAX30102 at the wrist window.</div><div class='check'>✓ Run the full test: fall (f), SOS hold, cancel, beacon seen by the app.</div></li></ol></section>
+
+<section><h2>5 · Before you solder</h2><div class="grid">
+<div class="card warn"><h3>Battery safety</h3><ul>
+<li>Solder the LiPo <b>last</b>, with USB unplugged. Reversed polarity kills the XIAO.</li>
+<li>Never let the battery wires touch each other. Cut and solder one wire at a time.</li>
+<li>Keep the soldering iron away from the battery pouch; do not press or bend it.</li>
+<li>Do not attach the battery while the old v1 firmware is loaded (it drives P0.14 high). v2 fixes this.</li></ul></div>
+<div class="card"><h3>Wiring tips</h3><ul>
+<li>Thin silicone wire (28–30 AWG) or enamelled wire, cut to length: no loops.</li>
+<li>Heat-shrink every joint on the motor driver and the button.</li>
+<li>Keep SDA/SCL short and away from the motor wires.</li>
+<li>Glue the ADXL345 flat and firm: if it wobbles, falls are missed.</li></ul></div>
+<div class="card"><h3>Changes from the breadboard</h3><ul>
+<li>The OLED is gone; the touch LCD uses <b>D1, D2, D6, D7, D8, D10</b>.</li>
+<li>ADXL345 INT1 (was D1) and MAX30102 INT (was D2) are <b>not wired</b> any more.</li>
+<li>Motor base resistor is <b>1 kΩ</b> (not 1 MΩ).</li></ul></div>
+</div></section>
+
+<section><h2>6 · Open questions for the team</h2><div class="grid">
+<div class="card q"><h3>Power switch?</h3><p style="margin:0;font-size:14px">Circuit v7 has no on/off switch, so the watch is always on. If you want one, it goes on the battery + wire. It is not drawn because it is not in v7.</p></div>
+<div class="card q"><h3>Transistor size</h3><p style="margin:0;font-size:14px">A 2N2222 in TO-92 is bulky inside a watch. An SMD MMBT2222A (SOT-23) is the same circuit and much smaller. Only if the team agrees.</p></div>
+<div class="card q"><h3>Case size</h3><p style="margin:0;font-size:14px">The layer drawing is not to scale. Measure your case, the LCD module and the battery before cutting wires.</p></div>
+</div></section>
+<footer>QuakeBand · BFP Daet · assembly sheet generated from circuit v7 · check every connection against the module labels</footer>
+</main></body></html>

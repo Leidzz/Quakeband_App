@@ -1,0 +1,139 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Users collection — only the authenticated user can read/write their own profile
+    match /users/{userId} {
+      allow list: if watchAdmin();
+      allow get: if watchAdmin() || (isResponder() && resource.data.get('role','') == 'civilian');
+      allow update: if watchAdmin() && resource.data.role == 'civilian' &&
+        request.resource.data.has_watch == true &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'first_name','last_name','displayName','barangay','contact_number',
+          'emergency_contact_name','emergency_contact_number','has_watch']);
+      allow create: if watchAdmin() && request.resource.data.role == 'civilian' &&
+        request.resource.data.has_watch == true && request.resource.data.createdAt == request.time;
+
+      function ownProfile() { return request.auth != null && request.auth.uid == userId; }
+      allow read: if ownProfile();
+      allow create: if ownProfile() && request.resource.data.role == 'civilian';
+      allow update: if ownProfile() &&
+                    request.resource.data.role == resource.data.role;
+    }
+
+    match /responders/{uid} {
+      allow list: if watchAdmin();
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    function isResponder() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/responders/$(request.auth.uid)).data.role in ['responder', 'head_responder'];
+    }
+
+    match /rescueAssignments/{assignmentId} {
+      allow create: if isResponder() &&
+        get(/databases/$(database)/documents/responders/$(request.auth.uid)).data.role == 'head_responder' &&
+        request.resource.data.assigned_by == request.auth.uid &&
+        request.resource.data.status == 'assigned' &&
+        request.resource.data.assigned_time == request.time &&
+        request.resource.data.squad_id is string && request.resource.data.squad_id != '' &&
+        get(/databases/$(database)/documents/responders/$(request.resource.data.responder_id)).data.squad_id == request.resource.data.squad_id &&
+        exists(/databases/$(database)/documents/incidents/$(request.resource.data.incident_id));
+      allow read: if isResponder() &&
+        (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['responder', 'head_responder']) &&
+        resource.data.squad_id is string && resource.data.squad_id != '' &&
+        resource.data.squad_id == get(/databases/$(database)/documents/responders/$(request.auth.uid)).data.squad_id;
+    }
+
+    // Administrators provision watches and codes through trusted Firebase tooling.
+    function watchAdmin() {
+      let admin = get(/databases/$(database)/documents/responders/$(request.auth.uid)).data;
+      return request.auth != null && admin.role == 'head_responder' && admin.get('active', true) == true;
+    }
+    match /devices/{deviceId} {
+      function validAssignment() {
+        let d = request.resource.data;
+        return watchAdmin() && deviceId.matches('^QB-[A-F0-9]{16}$') &&
+          d.pairingCode is string && d.pairingCode.matches('^[A-F0-9]{6}$') &&
+          deviceId.matches('^QB-[A-F0-9]{10}' + d.pairingCode + '$') &&
+          d.linkedAt == request.time && d.linkedUserId is string &&
+          getAfter(/databases/$(database)/documents/users/$(d.linkedUserId)).data.role == 'civilian';
+      }
+      allow get: if watchAdmin();
+      allow create: if validAssignment() && request.resource.data.keys().hasOnly(['linkedUserId','linkedAt','pairingCode']);
+      allow update: if validAssignment() && resource.data.get('linkedUserId', null) in [null, ''] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedUserId','linkedAt','pairingCode']);
+
+      allow read: if request.auth != null &&
+        (resource.data.linkedUserId == request.auth.uid || isResponder());
+      allow update: if request.auth != null && resource.data.linkedUserId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['batteryPercent', 'status', 'lastSeen']);
+    }
+
+    // Reporting uses the authenticated profile and validates device ownership at sync.
+    match /incidents/{incidentId} {
+      function needsProof(stage) { return stage in ['ATTENDED','RESCUED','attended','rescued']; }
+      function proofMatches() {
+        let proofId = request.resource.data.statusProofId;
+        let path = /databases/$(database)/documents/incidents/$(incidentId)/statusProofs/$(proofId);
+        let proof = getAfter(path).data;
+        return !exists(path) && proof.responderUid == request.auth.uid && proof.createdAt == request.time &&
+          ((proof.stage == 'ATTENDED' && request.resource.data.status in ['ATTENDED','attended']) ||
+           (proof.stage == 'RESCUED' && request.resource.data.status in ['RESCUED','rescued']));
+      }
+      function validStageProof() {
+        return needsProof(request.resource.data.status) ? proofMatches() :
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['statusProofId']);
+      }
+      match /statusProofs/{proofId} {
+        allow read: if isResponder();
+        allow create: if isResponder() &&
+          request.resource.data.keys().hasOnly(['photo','stage','responderUid','createdAt']) &&
+          request.resource.data.photo is bytes && request.resource.data.photo.size() > 0 &&
+          request.resource.data.photo.size() <= 200000 &&
+          request.resource.data.responderUid == request.auth.uid && request.resource.data.createdAt == request.time &&
+          request.resource.data.stage in ['ATTENDED','RESCUED'] &&
+          get(/databases/$(database)/documents/incidents/$(incidentId)).data.get('statusProofId','') != proofId &&
+          getAfter(/databases/$(database)/documents/incidents/$(incidentId)).data.statusProofId == proofId;
+      }
+
+      function roleIs(role) {
+        return request.auth != null &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+      }
+      function validPhoto(photos, i) {
+        return photos.size() <= i || (photos[i] is bytes && photos[i].size() <= 200000);
+      }
+      function validReport(d) {
+        return d.keys().hasOnly(['deviceId','reporterUid','status','lat','lng','createdAt',
+          'updatedAt','incidentType','peopleCount','landmark','barangay','notes','photos']) &&
+          d.reporterUid == request.auth.uid && d.status == 'DETECTED' &&
+          d.createdAt == request.time && d.updatedAt == request.time &&
+          d.deviceId is string && (d.deviceId == '' ||
+            get(/databases/$(database)/documents/devices/$(d.deviceId)).data.linkedUserId == request.auth.uid) &&
+          d.incidentType in ['Trapped','Collapse','Injured','Missing'] &&
+          d.peopleCount in ['1','2','3+'] && d.landmark is string && d.landmark.size() <= 500 &&
+          ((d.lat == null && d.lng == null && d.landmark.size() > 0) ||
+           (d.lat is number && d.lng is number && d.lat >= -90 && d.lat <= 90 &&
+            d.lng >= -180 && d.lng <= 180)) &&
+          d.barangay is string && d.barangay.size() <= 200 &&
+          d.notes is string && d.notes.size() <= 4000 && d.photos is list && d.photos.size() <= 3 &&
+          validPhoto(d.photos, 0) && validPhoto(d.photos, 1) && validPhoto(d.photos, 2);
+      }
+      allow create: if roleIs('civilian') && validReport(request.resource.data);
+      allow read: if request.auth != null &&
+        (resource.data.reporterUid == request.auth.uid || isResponder());
+      allow update: if isResponder() &&
+        (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['responder', 'head_responder']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','statusProofId']) && validStageProof() &&
+        request.resource.data.updatedAt == request.time &&
+        ((resource.data.status == 'DETECTED' && request.resource.data.status == 'LOCATED') ||
+         (resource.data.status == 'LOCATED' && request.resource.data.status == 'ATTENDED') ||
+         (resource.data.status == 'ATTENDED' && request.resource.data.status == 'RESCUED'));
+    }
+  }
+}

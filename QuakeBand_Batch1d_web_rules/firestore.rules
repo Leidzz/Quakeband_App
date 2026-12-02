@@ -1,0 +1,383 @@
+rules_version = '2';
+// =====================================================================
+// QuakeBand - Firestore security rules (Batch 4a: only the assigned team claims and updates, matches DATA_CONTRACT.md v5)
+//
+// Roles
+//   civilian        users/{uid}.role == 'civilian'  (email or anonymous sign-in)
+//   responder       responders/{uid}.role == 'responder'       and active != false
+//   head responder  responders/{uid}.role == 'head_responder'  and active != false
+//
+// Blocks marked LEGACY only keep old documents working. No client creates
+// that format any more; delete those blocks after the old test data is gone.
+// =====================================================================
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ----------------------------------------------------------------
+    // Shared helpers
+    // ----------------------------------------------------------------
+    function signedIn()      { return request.auth != null; }
+    function responderDoc()  { return get(/databases/$(db)/documents/responders/$(request.auth.uid)).data; }
+    function isResponder() {
+      return signedIn()
+        && exists(/databases/$(db)/documents/responders/$(request.auth.uid))
+        && responderDoc().role in ['responder', 'head_responder']
+        && responderDoc().get('active', true) != false;
+    }
+    function isHead()        { return isResponder() && responderDoc().role == 'head_responder'; }
+    function changedKeys()   { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // LEGACY lowercase stages. -1 means "not a valid status".
+    function rank(s) {
+      return s == 'reported' ? 0 : s == 'located' ? 1 : s == 'attended' ? 2 : s == 'rescued' ? 3 : -1;
+    }
+    function isStage(s)      { return s in ['DETECTED', 'LOCATED', 'ATTENDED', 'RESCUED']; }
+    function isOpen(s)       { return s in ['DETECTED', 'LOCATED', 'ATTENDED']; }
+    // v6: optional reason for FALSE_ALARM (beacon only)
+    function validReason(d, field) { return !(field in d) || (d[field] is string && d[field].size() <= 300); }
+
+    // ----------------------------------------------------------------
+    // Reference data: written from the Firebase console only
+    // ----------------------------------------------------------------
+    match /locations/{id}   { allow read: if isResponder(); allow write: if false; }
+    match /stations/{id}    { allow read: if isResponder(); allow write: if false; }
+    match /squads/{id}      { allow read: if isResponder(); allow write: if false; }
+
+    // ----------------------------------------------------------------
+    // Responder accounts: only a head responder adds, edits or removes them
+    // ----------------------------------------------------------------
+    match /responders/{id} {
+      allow get: if signedIn() && request.auth.uid == id;
+      allow read: if isResponder();
+      allow create: if isHead()
+        && request.resource.data.role in ['responder', 'head_responder']
+        && request.resource.data.keys().hasOnly(['first_name','last_name','responder_code','role','squad_id','active','created_at']);
+      allow update: if isHead()
+        && request.resource.data.role in ['responder', 'head_responder']
+        && (id != request.auth.uid || request.resource.data.role == 'head_responder')
+        && changedKeys().hasOnly(['first_name','last_name','role','squad_id','active','updated_at']);
+      allow delete: if isHead() && id != request.auth.uid;
+    }
+
+    // ----------------------------------------------------------------
+    // Civilian profiles (contain phone numbers and emergency contacts)
+    //   owner          : reads own profile, creates the minimal one
+    //   responder      : reads ONE profile at a time (owner of a detected watch)
+    //   head responder : lists and manages all of them from the dashboard
+    // ----------------------------------------------------------------
+    match /users/{id} {
+      function validContact(d) {
+        return !('contact_number' in d) || (d.contact_number is string && d.contact_number.size() <= 20);
+      }
+      allow get: if signedIn() && request.auth.uid == id;
+      allow get: if isResponder();
+      allow list: if isHead();
+
+      allow create: if signedIn() && request.auth.uid == id
+        && request.resource.data.keys().hasOnly(['role', 'displayName', 'email', 'createdAt', 'contact_number'])
+        && request.resource.data.role == 'civilian'
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 80
+        && validContact(request.resource.data)
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.createdAt == request.time;
+
+      // A civilian without a watch may change the optional name and number they gave.
+      // Watch owners' details are managed by the head responder.
+      allow update: if signedIn() && request.auth.uid == id
+        && resource.data.get('has_watch', false) != true
+        && changedKeys().hasOnly(['displayName', 'contact_number'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 80
+        && validContact(request.resource.data);
+
+      allow create: if isHead()
+        && request.resource.data.role == 'civilian'
+        && request.resource.data.keys().hasOnly(['role','displayName','email','createdAt','first_name','last_name',
+             'barangay','contact_number','emergency_contact_name','emergency_contact_number','has_watch','active']);
+      allow update: if isHead()
+        && changedKeys().hasOnly(['displayName','first_name','last_name',
+             'barangay','contact_number','emergency_contact_name','emergency_contact_number','has_watch','active','updated_at']);
+      allow delete: if isHead();
+    }
+
+    // ----------------------------------------------------------------
+    // Devices. Document ID = the Watch ID the firmware advertises: QB-<16 hex>.
+    //   head responder : registers a watch and links it to its owner
+    //   responder      : may only refresh batteryPercent and lastSeen after a scan
+    //   civilian       : reads the watch linked to their own account
+    // ----------------------------------------------------------------
+    match /devices/{deviceId} {
+      function validDevice(d) {
+        return deviceId.matches('QB-[A-F0-9]{16}')
+          && d.keys().hasOnly(['linkedUserId','linkedAt','pairingCode','batteryPercent','lastSeen'])
+          && d.linkedUserId is string
+          && d.pairingCode is string
+          && d.pairingCode.matches('[A-F0-9]{6}')
+          && deviceId.matches('QB-[A-F0-9]{10}' + d.pairingCode);
+      }
+      allow read: if signedIn() && resource.data.linkedUserId == request.auth.uid;
+      allow read: if isResponder();
+      allow create, update: if isHead() && validDevice(request.resource.data);
+      allow update: if isResponder()
+        && changedKeys().hasOnly(['batteryPercent', 'lastSeen'])
+        && (request.resource.data.get('batteryPercent', null) == null
+            || (request.resource.data.batteryPercent is int
+                && request.resource.data.batteryPercent >= 0 && request.resource.data.batteryPercent <= 100))
+        && request.resource.data.lastSeen is timestamp;
+      allow delete: if isHead();
+    }
+
+    // ----------------------------------------------------------------
+    // Incidents. Two sources, ONE lifecycle: DETECTED -> LOCATED -> ATTENDED -> RESCUED
+    //   civilian report : ID is a UUID,              created by the civilian
+    //   beacon incident : ID is BCN-<16 hex>-<date>, created by the Rescuer App
+    // ----------------------------------------------------------------
+    match /incidents/{id} {
+
+      // ---------- photo proof (required from responders for ATTENDED and RESCUED)
+      function needsProof(stage) { return stage in ['ATTENDED','RESCUED','attended','rescued']; }
+      function proofMatches() {
+        let proofId = request.resource.data.statusProofId;
+        let path = /databases/$(db)/documents/incidents/$(id)/statusProofs/$(proofId);
+        let proof = getAfter(path).data;
+        return !exists(path) && proof.responderUid == request.auth.uid && proof.createdAt == request.time &&
+          ((proof.stage == 'ATTENDED' && request.resource.data.status in ['ATTENDED','attended']) ||
+           (proof.stage == 'RESCUED' && request.resource.data.status in ['RESCUED','rescued']));
+      }
+      function validStageProof() {
+        return needsProof(request.resource.data.status) ? proofMatches() : !changedKeys().hasAny(['statusProofId']);
+      }
+      // Who/when fields. Optional until the Phase 2 app writes them on every change,
+      // but when they are written they must be truthful.
+      function validAudit() {
+        return (!changedKeys().hasAny(['status_updated_by']) || request.resource.data.status_updated_by == request.auth.uid)
+          && (!changedKeys().hasAny(['status_updated_at']) || request.resource.data.status_updated_at == request.time)
+          && (!changedKeys().hasAny(['status_event_time']) || request.resource.data.status_event_time is timestamp);
+      }
+
+      match /statusProofs/{proofId} {
+        allow read: if isResponder();
+        allow create: if isResponder() &&
+          request.resource.data.keys().hasOnly(['photo','stage','responderUid','createdAt']) &&
+          request.resource.data.photo is bytes && request.resource.data.photo.size() > 0 &&
+          request.resource.data.photo.size() <= 200000 &&
+          request.resource.data.responderUid == request.auth.uid && request.resource.data.createdAt == request.time &&
+          request.resource.data.stage in ['ATTENDED','RESCUED'] &&
+          get(/databases/$(db)/documents/incidents/$(id)).data.get('statusProofId','') != proofId &&
+          getAfter(/databases/$(db)/documents/incidents/$(id)).data.statusProofId == proofId;
+        allow update, delete: if false;
+      }
+
+      // ---------- create: civilian report (Reporting module)
+      function validPhoto(photos, i) {
+        return photos.size() <= i || (photos[i] is bytes && photos[i].size() <= 200000);
+      }
+      function validReport(d) {
+        return d.keys().hasOnly(['deviceId','reporterUid','status','lat','lng','createdAt',
+          'updatedAt','incidentType','peopleCount','landmark','barangay','notes','photos']) &&
+          d.reporterUid == request.auth.uid && d.status == 'DETECTED' &&
+          d.createdAt == request.time && d.updatedAt == request.time &&
+          d.deviceId is string && (d.deviceId == '' ||
+            get(/databases/$(db)/documents/devices/$(d.deviceId)).data.linkedUserId == request.auth.uid) &&
+          d.incidentType in ['Trapped','Collapse','Injured','Missing'] &&
+          d.peopleCount in ['1','2','3+'] && d.landmark is string && d.landmark.size() <= 500 &&
+          ((d.lat == null && d.lng == null && d.landmark.size() > 0) ||
+           (d.lat is number && d.lng is number && d.lat >= -90 && d.lat <= 90 &&
+            d.lng >= -180 && d.lng <= 180)) &&
+          d.barangay is string && d.barangay.size() <= 200 &&
+          d.notes is string && d.notes.size() <= 4000 && d.photos is list && d.photos.size() <= 3 &&
+          validPhoto(d.photos, 0) && validPhoto(d.photos, 1) && validPhoto(d.photos, 2);
+      }
+      allow create: if signedIn()
+        && id.matches('[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
+        && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role == 'civilian'
+        && validReport(request.resource.data);
+
+      // ---------- create: beacon incident (Rescuer module, first detection of an SOS beacon)
+      // The ID is built from the Watch ID and the local date, so two responders who
+      // detect the same watch (even offline) end up on ONE incident: the second
+      // create arrives as an update and is rejected.
+      function validReading(d) {
+        return d.rssi is int && d.rssi >= -127 && d.rssi <= 20
+          && (d.heartRate == null || (d.heartRate is int && d.heartRate >= 1 && d.heartRate <= 255))
+          && (d.batteryPercent == null || (d.batteryPercent is int && d.batteryPercent >= 0 && d.batteryPercent <= 100))
+          && d.lastDetectedAt is timestamp
+          && d.lastDetectedBy == request.auth.uid;
+      }
+      function validBeacon(d) {
+        return d.keys().hasOnly(['sourceType','deviceId','status','createdAt','updatedAt','triggerReason',
+            'detectedBy','detectedAt','lastDetectedBy','lastDetectedAt','rssi','heartRate','batteryPercent',
+            'assignedSquad','assignedAt','assignedBy'])
+          && (!('assignedSquad' in d) || (d.assignedSquad == responderDoc().get('squad_id', '')
+              && d.assignedAt == request.time && d.assignedBy == request.auth.uid))
+          && d.keys().hasAll(['sourceType','deviceId','status','createdAt','updatedAt','triggerReason',
+            'detectedBy','detectedAt','lastDetectedBy','lastDetectedAt','rssi','heartRate','batteryPercent'])
+          && d.sourceType == 'beacon'
+          && d.status == 'DETECTED'
+          && d.createdAt == request.time && d.updatedAt == request.time
+          && d.deviceId is string && d.deviceId == 'QB-' + id.split('-')[1]
+          && d.triggerReason in ['MANUAL', 'FALL', 'QUAKE']
+          && d.detectedBy == request.auth.uid
+          && d.detectedAt is timestamp
+          && validReading(d);
+      }
+      allow create: if isResponder()
+        && id.matches('BCN-[A-F0-9]{16}-[0-9]{8}(-[2-9])?')
+        && validBeacon(request.resource.data);
+
+      // ---------- read
+      // resource == null: the civilian's own report has not reached the server yet (just synced from offline).
+      // Reading a document that does not exist reveals nothing.
+      allow get: if isResponder() || (signedIn() && (resource == null || resource.data.get('reporterUid', '') == request.auth.uid));
+      allow list: if isResponder() || (signedIn() && resource.data.reporterUid == request.auth.uid);
+
+      // ---------- update: a responder refreshes the latest beacon reading (no status change)
+      allow update: if isResponder()
+        && resource.data.get('sourceType', '') == 'beacon'
+        && resource.data.status in ['DETECTED', 'LOCATED', 'ATTENDED']
+        && changedKeys().hasOnly(['rssi','heartRate','batteryPercent','lastDetectedAt','lastDetectedBy'])
+        && validReading(request.resource.data);
+
+      // ---------- claim: "I'm responding". The first responder to claim becomes the
+      // assigned responder (proposal Objective 3). Nobody can take over an existing claim.
+      function validClaim() {
+        return !changedKeys().hasAny(['respondingUid', 'respondingAt'])
+          || (resource.data.get('respondingUid', null) == null
+              && request.resource.data.respondingUid == request.auth.uid
+              && request.resource.data.respondingAt == request.time);
+      }
+      // Only responders of the team the incident is assigned to may claim or update it.
+      // Other teams (and unassigned incidents) are read-only; the head responder assigns teams.
+      function inAssignedTeam() {
+        return resource.data.get('assignedSquad', '') != ''
+          && resource.data.assignedSquad == responderDoc().get('squad_id', '');
+      }
+      allow update: if isResponder() && inAssignedTeam()
+        && resource.data.status in ['DETECTED', 'LOCATED', 'ATTENDED']
+        && changedKeys().hasOnly(['respondingUid', 'respondingAt'])
+        && changedKeys().hasAll(['respondingUid', 'respondingAt'])
+        && validClaim();
+
+      // ---------- update: a responder advances exactly one stage (photo proof for ATTENDED / RESCUED).
+      // Marking LOCATED may also claim the incident in the same write.
+      allow update: if isResponder() && inAssignedTeam()
+        && changedKeys().hasOnly(['status','updatedAt','statusProofId',
+             'status_updated_by','status_updated_at','status_event_time','respondingUid','respondingAt'])
+        && validStageProof() && validAudit() && validClaim()
+        && request.resource.data.updatedAt == request.time
+        && ((resource.data.status == 'DETECTED' && request.resource.data.status == 'LOCATED')
+          || (resource.data.status == 'LOCATED' && request.resource.data.status == 'ATTENDED')
+          || (resource.data.status == 'ATTENDED' && request.resource.data.status == 'RESCUED'));
+
+      // ---------- update (v6): a responder of the assigned team closes a beacon incident as a false alarm.
+      // No photo. Optional reason. Final like RESCUED (only the head responder can undo it).
+      allow update: if isResponder() && inAssignedTeam()
+        && resource.data.get('sourceType', '') == 'beacon'
+        && isOpen(resource.data.status)
+        && request.resource.data.status == 'FALSE_ALARM'
+        && changedKeys().hasOnly(['status','updatedAt','status_updated_by','status_updated_at','status_event_time','falseAlarmReason'])
+        && request.resource.data.status_updated_by == request.auth.uid
+        && request.resource.data.status_updated_at == request.time
+        && request.resource.data.status_event_time is timestamp
+        && request.resource.data.updatedAt == request.time
+        && validReason(request.resource.data, 'falseAlarmReason');
+
+      // ---------- update: the head responder corrects a status from the dashboard
+      // (any direction, no photo needed). A RESCUED incident is locked.
+      // v6: on a beacon incident the head responder may also set FALSE_ALARM, or undo it back to an open stage.
+      allow update: if isHead()
+        && ((isOpen(resource.data.status) && isStage(request.resource.data.status))
+          || (isOpen(resource.data.status) && request.resource.data.status == 'FALSE_ALARM'
+              && resource.data.get('sourceType', '') == 'beacon')
+          || (resource.data.status == 'FALSE_ALARM' && isOpen(request.resource.data.status)))
+        && changedKeys().hasOnly(['status','updatedAt','status_updated_by','status_updated_at','status_event_time','falseAlarmReason'])
+        && request.resource.data.status_updated_by == request.auth.uid
+        && request.resource.data.status_updated_at == request.time
+        && request.resource.data.updatedAt == request.time
+        && validReason(request.resource.data, 'falseAlarmReason');
+
+      // ---------- update: the head responder assigns the team to an open incident.
+      // BFP Daet has one rescue team; it decides in the field who goes.
+      allow update: if isHead()
+        && !(resource.data.status in ['RESCUED', 'rescued', 'FALSE_ALARM'])
+        && changedKeys().hasOnly(['assignedSquad', 'assignedAt', 'assignedBy'])
+        && ((request.resource.data.assignedSquad is string
+                && exists(/databases/$(db)/documents/squads/$(request.resource.data.assignedSquad))
+                && request.resource.data.assignedAt == request.time
+                && request.resource.data.assignedBy == request.auth.uid));
+
+      // ---------- LEGACY: old lowercase incidents (reported/located/attended/rescued)
+      allow update: if isResponder()
+        && changedKeys().hasOnly(['status','status_updated_by','status_updated_at','status_event_time'])
+        && request.resource.data.status_updated_by == request.auth.uid
+        && request.resource.data.status_updated_at == request.time
+        && rank(request.resource.data.status) >= 0
+        && rank(resource.data.status) >= 0
+        && (!needsProof(request.resource.data.status) || isHead())
+        && (isHead() || rank(request.resource.data.status) >= rank(resource.data.status));
+      allow update: if isResponder() && needsProof(request.resource.data.status) && proofMatches()
+        && changedKeys().hasOnly(['status','status_updated_by','status_updated_at','status_event_time','statusProofId'])
+        && request.resource.data.status_updated_by == request.auth.uid
+        && request.resource.data.status_updated_at == request.time
+        && ((resource.data.status == 'located' && request.resource.data.status == 'attended') ||
+            (resource.data.status == 'attended' && request.resource.data.status == 'rescued'));
+
+      allow delete: if false;
+
+      // ---------- one document per status change (activity feed + historical reports)
+      // New writers use the uppercase stage. Lowercase is LEGACY (current dashboard build).
+      match /statusHistory/{h} {
+        allow read: if isResponder();
+        allow create: if isResponder()
+          && request.resource.data.keys().hasOnly(['status','changed_by','event_time','synced_at','reason'])
+          && request.resource.data.changed_by == request.auth.uid
+          && (isStage(request.resource.data.status) || rank(request.resource.data.status) >= 0
+              || request.resource.data.status == 'FALSE_ALARM')
+          && (!('reason' in request.resource.data) || request.resource.data.status == 'FALSE_ALARM')
+          && validReason(request.resource.data, 'reason')
+          && request.resource.data.event_time is timestamp
+          && request.resource.data.synced_at == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // LEGACY per-responder assignments. The dashboard now assigns the team on the incident
+    // (assignedSquad). Reads stay open until every phone runs the new app. Remove afterwards.
+    // ----------------------------------------------------------------
+    // Assignments: the head responder assigns a responder (and their squad)
+    // to an incident. Responders only see their own squad's assignments.
+    // ----------------------------------------------------------------
+    match /rescueAssignments/{id} {
+      function assignee() {
+        return get(/databases/$(db)/documents/responders/$(request.resource.data.responder_id)).data;
+      }
+      allow read: if isHead()
+        || (isResponder() && resource.data.squad_id == responderDoc().get('squad_id', ''));
+      allow create: if isHead()
+        && request.resource.data.keys().hasOnly(['incident_id','responder_id','squad_id','assigned_by','assigned_time','status'])
+        && request.resource.data.assigned_by == request.auth.uid
+        && request.resource.data.assigned_time == request.time
+        && request.resource.data.status == 'assigned'
+        && request.resource.data.squad_id is string && request.resource.data.squad_id != ''
+        && assignee().role == 'responder'
+        && assignee().squad_id == request.resource.data.squad_id
+        && exists(/databases/$(db)/documents/incidents/$(request.resource.data.incident_id));
+      allow update: if isHead()
+        && changedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['assigned', 'completed', 'cancelled'];
+      allow delete: if false;
+    }
+
+    // Lets the dashboard's activity feed read statusHistory across all incidents
+    match /{path=**}/statusHistory/{h} {
+      allow read: if isResponder();
+    }
+
+    // Removed in Phase 1 (no app, dashboard or firmware code uses them):
+    //   quadrants, deviceCodes, beaconLogs, incidentReporters,
+    //   the QB-XXXXXXXX web report format, and the open "any fields" beacon create.
+    // Anything not matched above is denied by default.
+  }
+}
