@@ -6,12 +6,13 @@
 #include <Arduino.h>
 #include <SPI.h>
 
-#define QB_FW_VERSION "2.2.0"
+#define QB_FW_VERSION "2.2.1"
 
 // ---------------------------------------------------------------------
 // Feature switches (1 = on). Core SOS and beacon code is always on.
 // ---------------------------------------------------------------------
-#define BLE_ADVERTISE_IN_STANDBY  0   // 1 = slow standby advert (grey dot on the radar). Uses more battery.
+#define BLE_ADVERTISE_IN_STANDBY  1   // 1 = slow standby advert, every 1 s: the owner's app reads the battery,
+                                      //     responders see a grey dot. 0 = silent until SOS (saves a little battery).
 #define ENABLE_QUAKE_WATCH        1   // shaking followed by no movement
 #define ENABLE_STEPS              1   // extra: step counter
 #define ENABLE_RAISE_TO_WAKE      1   // extra: lift the wrist to turn the screen on
@@ -63,7 +64,8 @@ const uint32_t HOLD_SHOW_MS       = 600;     // show the hold progress after thi
 const uint32_t DEBOUNCE_MS        = 30;
 const uint32_t ALERT_SCREEN_MS    = 60000;   // SOS screen turns off after this to save the beacon battery
 const uint32_t REMINDER_BUZZ_MS   = 15000;
-const uint32_t BLE_REFRESH_MS     = 2000;
+const uint32_t BLE_REFRESH_MS     = 2000;    // SOS: new heart rate / battery in the advert every 2 s
+const uint32_t BLE_STANDBY_REFRESH_MS = 10000;   // standby: every 10 s is enough for the battery
 const uint32_t BATTERY_PERIOD_MS  = 60000;
 const uint32_t RING_MAX_MS        = 60000;   // timer / alarm stops ringing after this
 const uint32_t SNOOZE_S           = 300;

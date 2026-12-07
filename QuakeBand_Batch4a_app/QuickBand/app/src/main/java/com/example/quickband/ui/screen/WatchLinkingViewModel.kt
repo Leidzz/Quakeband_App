@@ -45,7 +45,7 @@ class WatchLinkingViewModel @Inject constructor(
             try {
                 val watch = devices.claim(input.uppercase())
                 preferences.recordLinkedWatch(watch.deviceId)
-                actions.send(WatchLinkingEvent.Linked(watch.deviceId, watch.batteryPercent))
+                actions.send(WatchLinkingEvent.Linked(watch.deviceId, watch.batteryPercent ?: -1))   // -1 = "Unknown"
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 val code = (e as? FirebaseFirestoreException)?.code

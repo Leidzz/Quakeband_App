@@ -55,7 +55,8 @@ void updateBle(uint32_t now) {
   if (!bleOk) return;
   bool shouldAdvertise = (state == ST_ALERT) || (BLE_ADVERTISE_IN_STANDBY != 0);
   if (shouldAdvertise) {
-    if (publishedReason() != lastPubReason || now - lastBlePublish >= BLE_REFRESH_MS) blePublish();
+    uint32_t every = (state == ST_ALERT) ? BLE_REFRESH_MS : BLE_STANDBY_REFRESH_MS;
+    if (publishedReason() != lastPubReason || now - lastBlePublish >= every) blePublish();
   } else if (bleAdvOn) {
     Bluefruit.Advertising.stop();
     bleAdvOn = false;

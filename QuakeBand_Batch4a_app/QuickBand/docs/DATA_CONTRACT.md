@@ -1,4 +1,4 @@
-# QuakeBand Data Contract (v6, 2026-11-17)
+# QuakeBand Data Contract (v7, 2026-12-07)
 
 One contract for the firmware, the Android app, the web dashboard and `firestore.rules`.
 If any of them disagrees with this file, that code is wrong. This replaces `DATABASE_SCHEMA.md`.
@@ -118,8 +118,10 @@ One document per status change. `status` (uppercase stage, or `FALSE_ALARM`), `c
 | `linkedUserId` | string | head responder (dashboard) |
 | `linkedAt` | timestamp | head responder |
 | `pairingCode` | string | head responder, last 6 hex of the Watch ID |
-| `batteryPercent` | int or null | Rescuer App after a scan |
-| `lastSeen` | timestamp | Rescuer App after a scan |
+| `batteryPercent` | int or null | Rescuer App after a scan, or (v7) the owner's app when it hears its own watch |
+| `lastSeen` | timestamp | Rescuer App after a scan, or (v7) the owner's app when it hears its own watch |
+
+**Live battery (v7).** Firmware 2.2.1 advertises in standby every 1 s (reason `0`), so the owner's app reads the battery while its Home screen is open and Bluetooth is on. It saves `batteryPercent` and `lastSeen` on a change, and at most every 5 minutes otherwise. The app shows "live" while it hears the watch, otherwise "as of <time>", or "Battery unknown" when no phone has seen the watch yet. Responders see standby watches as grey dots and never create incidents from them.
 
 ### `users/{uid}` (civilians)
 Created by the head responder (watch owners): `role` (`civilian`), `displayName`, `email`, `createdAt`, `first_name`, `last_name`, `barangay`, `contact_number`, `emergency_contact_name`, `emergency_contact_number`, `has_watch`, `active`, `updated_at`.

@@ -105,7 +105,8 @@ service cloud.firestore {
     // Devices. Document ID = the Watch ID the firmware advertises: QB-<16 hex>.
     //   head responder : registers a watch and links it to its owner
     //   responder      : may only refresh batteryPercent and lastSeen after a scan
-    //   civilian       : reads the watch linked to their own account
+    //   civilian       : reads the watch linked to their own account, and (v7) refreshes
+    //                    batteryPercent and lastSeen when their own phone hears that watch
     // ----------------------------------------------------------------
     match /devices/{deviceId} {
       function validDevice(d) {
@@ -116,15 +117,19 @@ service cloud.firestore {
           && d.pairingCode.matches('[A-F0-9]{6}')
           && deviceId.matches('QB-[A-F0-9]{10}' + d.pairingCode);
       }
+      function validSighting() {
+        return changedKeys().hasOnly(['batteryPercent', 'lastSeen'])
+          && (request.resource.data.get('batteryPercent', null) == null
+              || (request.resource.data.batteryPercent is int
+                  && request.resource.data.batteryPercent >= 0 && request.resource.data.batteryPercent <= 100))
+          && request.resource.data.lastSeen is timestamp;
+      }
       allow read: if signedIn() && resource.data.linkedUserId == request.auth.uid;
       allow read: if isResponder();
       allow create, update: if isHead() && validDevice(request.resource.data);
-      allow update: if isResponder()
-        && changedKeys().hasOnly(['batteryPercent', 'lastSeen'])
-        && (request.resource.data.get('batteryPercent', null) == null
-            || (request.resource.data.batteryPercent is int
-                && request.resource.data.batteryPercent >= 0 && request.resource.data.batteryPercent <= 100))
-        && request.resource.data.lastSeen is timestamp;
+      allow update: if isResponder() && validSighting();
+      // v7: the owner's own app, only for the watch linked to them
+      allow update: if signedIn() && resource.data.linkedUserId == request.auth.uid && validSighting();
       allow delete: if isHead();
     }
 

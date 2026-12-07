@@ -39,6 +39,10 @@ data class CivilianHomeState(
     val connection: String = "Connected",
     val lastUpdate: String = "Just now",
     val batteryPercent: Int? = 88,
+    /** "live", "as of 5 minutes ago", or blank. */
+    val batteryNote: String = "live",
+    /** Shown under the battery when it is not live, e.g. "Tap to see live battery". */
+    val liveHint: String? = null,
     val watchStatus: String = "Watch is working",
     val reportNotice: HomeNotice? = null,
     val safetyNotice: HomeNotice? = HomeNotice(
@@ -113,8 +117,11 @@ private fun WatchCard(state: CivilianHomeState, onClick: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("My watch · ${state.watchId}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text(listOfNotNull(state.batteryPercent?.let { "Battery $it%" }, "Hold its button 3 s to send an SOS").joinToString(" · "),
-                    color = QbMuted, fontSize = 14.sp)
+                val battery = state.batteryPercent?.let { pct -> listOf("Battery $pct%", state.batteryNote).filter { it.isNotBlank() }.joinToString(" · ") }
+                    ?: "Battery unknown"
+                Text(battery, color = if (state.batteryPercent != null && state.batteryNote == "live") QbOkText else QbMuted, fontSize = 14.sp)
+                Text("Hold its button 3 s to send an SOS", color = QbMuted, fontSize = 14.sp)
+                state.liveHint?.let { Text(it, color = QbRedText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
             val ok = state.watchStatus == "Watch is working"
             QbChip(if (ok) "Linked" else "Check", if (ok) QbOkBg else QbRaise, if (ok) QbOkText else QbMuted)

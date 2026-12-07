@@ -99,7 +99,7 @@ internal class ReportingViewModel @Inject constructor(
 
     fun profile() = message(listOf(state.value.resident, state.value.contact, state.value.registeredBarangay)
         .filter { it != "—" }.joinToString("\n").ifBlank { "Profile details unavailable." })
-    fun watch() = message(reporter?.watch?.let { "Watch ${it.deviceId} · ${it.batteryPercent}% · ${it.status}" }
+    fun watch() = message(reporter?.watch?.let { "Watch ${it.deviceId} · ${it.batteryPercent?.let { b -> "$b%" } ?: "battery unknown"} · ${it.status}" }
         ?: "No linked watch available.")
 
     private fun edit(change: ReportingState.() -> ReportingState) {

@@ -342,6 +342,17 @@ fun NavGraph(
             val vm: com.example.quickband.ui.screen.CivilianHomeViewModel = hiltViewModel()
             val state by vm.uiState.collectAsStateWithLifecycle()
             val context = androidx.compose.ui.platform.LocalContext.current
+            // Live watch battery: scan only while Home is on screen, and only if Bluetooth is already allowed and on.
+            val radios = com.example.quickband.ui.screen.rememberWatchRadios(onReady = vm::startLive)
+            val homeOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(homeOwner, vm) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && radios.ready()) vm.startLive()
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) vm.stopLive()
+                }
+                homeOwner.lifecycle.addObserver(observer)
+                onDispose { homeOwner.lifecycle.removeObserver(observer); vm.stopLive() }
+            }
             LaunchedEffect(vm) {
                 vm.events.collect { event ->
                     when (event) {
@@ -360,7 +371,7 @@ fun NavGraph(
                 onReportIncident = vm::report,
                 onDismissReport = vm::dismissReport, onDismissSafetyTip = vm::dismissTip, onCall911 = vm::call,
                 onHome = vm::home, onReports = { navController.navigate(AppDestinations.REPORT_HISTORY) { launchSingleTop = true } },
-                onMyWatch = vm::watch,
+                onMyWatch = { if (state.hasWatch && state.liveHint != null) radios.ensure() else vm.watch() },
                 onOpenReport = { id -> openReport(navController, homeEntry, id) })
         }
 
