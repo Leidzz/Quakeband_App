@@ -23,7 +23,9 @@ import javax.inject.Inject
 internal data class IncidentResponseState(val detail: ResponseDetail, val canAdvance: Boolean,
     val target: IncidentStatus? = null, val manualMessage: String? = null, val canConfirm: Boolean = false,
     val submitting: Boolean = false, val offlineReceipt: StatusReceipt? = null, val photo: Bitmap? = null, val preparingPhoto: Boolean = false,
-    val claiming: Boolean = false, val reporterPhotos: List<Bitmap> = emptyList(), val closing: Boolean = false)
+    val claiming: Boolean = false, val reporterPhotos: List<Bitmap> = emptyList(), val closing: Boolean = false,
+    /** v8: "Taken ..." label per reporter photo (blank when the report has no photo time). */
+    val reporterPhotoTimes: List<String> = emptyList())
 internal sealed class ResponseEvent {
     data class Updated(val receipt: StatusReceipt) : ResponseEvent()
     data object Back : ResponseEvent()
@@ -43,7 +45,7 @@ internal class IncidentResponseViewModel @Inject constructor(private val repo: B
     private var last: ResponseRecord? = null
     private var selected: ResponseDetail? = null
     private var observing: Job? = null
-    private var photo: Pair<Bitmap, ByteArray>? = null
+    private var photo: PreparedPhoto? = null
     private var preparingPhoto = false
     private var photoJob: Job? = null
 
@@ -192,7 +194,8 @@ internal class IncidentResponseViewModel @Inject constructor(private val repo: B
                 stage == IncidentStatus.FALSE_ALARM -> "False alarm"
                 r.created != null -> java.text.DateFormat.getDateTimeInstance().format(java.util.Date(r.created))
                 else -> "Unavailable"
-            }), canAdvance, requested, manualMessage, canAdvance && valid && (requested?.requiresEvidence != true || photo != null), submitting, offlineReceipt, photo?.first, preparingPhoto, claiming, reporterPhotos(r.photos), closing)
+            }), canAdvance, requested, manualMessage, canAdvance && valid && (requested?.requiresEvidence != true || photo != null), submitting, offlineReceipt, photo?.bitmap, preparingPhoto, claiming, reporterPhotos(r.photos), closing,
+            r.photos.indices.map { i -> r.photoTakenAt.getOrNull(i)?.let { photoTimeLabel(it, r.photoTimeSource.getOrNull(i)) }.orEmpty() })
     }
 
     private var claiming = false
@@ -269,7 +272,7 @@ internal class IncidentResponseViewModel @Inject constructor(private val repo: B
         val id = selected?.incidentId ?: return
         if (!state.value.canConfirm || !stage.isValidTransitionTo(target)) return
         rejection = null
-        val evidence = photo?.second
+        val evidence = photo
         busy = true
         saved["manualSubmittedAt"] = System.currentTimeMillis()
         saved["manualSubmitter"] = record.uid
@@ -280,8 +283,9 @@ internal class IncidentResponseViewModel @Inject constructor(private val repo: B
             // was closed), the next time this incident is opened the responder is told it was sent.
             preferences.setPendingStatus(id, target.name)
             try {
-                repo.advance(id, record.uid, stage, target, record.legacy, evidence,
-                    claim = target == IncidentStatus.LOCATED && record.respondingUid.isBlank())
+                repo.advance(id, record.uid, stage, target, record.legacy, evidence?.bytes,
+                    claim = target == IncidentStatus.LOCATED && record.respondingUid.isBlank(),
+                    evidenceTakenAt = evidence?.takenAt, evidenceSource = evidence?.source?.stored)
                 preferences.setPendingStatus(id, null)
                 selected?.let { confirmed(it, record, target) }
             } catch (e: CancellationException) { throw e }

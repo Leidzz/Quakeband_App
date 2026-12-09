@@ -52,7 +52,7 @@ internal class ReportingViewModel @Inject constructor(
     private var reporter: Reporter? = null
     private var loading: Job? = null
     private var location: Job? = null
-    private val images = mutableMapOf<String, ByteArray>()
+    private val images = mutableMapOf<String, PreparedPhoto>()
     private val sources = mutableMapOf<String, Pair<Uri?, Bitmap?>>()
     private var reportId = UUID.randomUUID().toString()
 
@@ -194,11 +194,12 @@ internal class ReportingViewModel @Inject constructor(
         update { copy(status = PhotoStatus.Uploading, percent = 0) }
         viewModelScope.launch {
             try {
-                val (preview, bytes) = withContext(Dispatchers.IO) {
+                val prepared = withContext(Dispatchers.IO) {
                     prepareEvidencePhoto(context, source.first, source.second) { update { copy(percent = 65) } }
                 }
-                images[id] = bytes
-                update { copy(bitmap = preview, status = PhotoStatus.Ready, percent = 100) }
+                images[id] = prepared
+                update { copy(bitmap = prepared.bitmap, status = PhotoStatus.Ready, percent = 100,
+                    takenLabel = photoTimeLabel(prepared.takenAt, prepared.source.stored)) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { update { copy(status = PhotoStatus.Failed) }; message("Could not read photo. Retry or remove it.") }
         }
@@ -222,7 +223,8 @@ internal class ReportingViewModel @Inject constructor(
         if (s.photos.any { it.status != PhotoStatus.Ready }) { message("Wait for photos, or retry or remove failed photos."); return }
         val who = reporter ?: run { message("Checking your reporting profile. Try Submit Report again."); loadReporter(); return }
         val details = ReportDetails(requireNotNull(s.incident).name, requireNotNull(s.people).stored,
-            s.landmark.trim(), s.barangay, s.notes.trim(), s.lat, s.lng, s.photos.map { images.getValue(it.id) })
+            s.landmark.trim(), s.barangay, s.notes.trim(), s.lat, s.lng, s.photos.map { images.getValue(it.id).bytes },
+            s.photos.map { images.getValue(it.id).takenAt }, s.photos.map { images.getValue(it.id).source.stored })
         state.update { it.copy(submitting = true) }
         viewModelScope.launch {
             try {

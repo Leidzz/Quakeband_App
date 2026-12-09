@@ -79,7 +79,7 @@ internal fun reportTitle(type: String) = when (type) {
 @Composable
 internal fun IncidentResponseScreen(detail: ResponseDetail, onBack: () -> Unit, onProfile: () -> Unit,
     onAdvance: (() -> Unit)? = null, onFind: (() -> Unit)? = null, onClaim: (() -> Unit)? = null, claiming: Boolean = false,
-    photos: List<android.graphics.Bitmap> = emptyList(), onFalseAlarm: ((String) -> Unit)? = null, closing: Boolean = false) {
+    photos: List<android.graphics.Bitmap> = emptyList(), photoTimes: List<String> = emptyList(), onFalseAlarm: ((String) -> Unit)? = null, closing: Boolean = false) {
     val beacon = !detail.civilianReport
     val stage = detail.stage
     val next = detail.nextStage
@@ -192,6 +192,7 @@ internal fun IncidentResponseScreen(detail: ResponseDetail, onBack: () -> Unit, 
                         androidx.compose.foundation.Image(bmp.asImageBitmap(), "Reporter photo ${i + 1}",
                             Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp)).qbOpen { zoom = bmp },
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        photoTimes.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { Text(it, color = QbMuted, fontSize = 13.sp) }
                     }
                     Text("Tap a photo to see it full screen.", color = QbMuted, fontSize = 13.sp)
                 }

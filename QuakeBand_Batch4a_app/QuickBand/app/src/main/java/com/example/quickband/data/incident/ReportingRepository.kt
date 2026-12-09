@@ -22,7 +22,9 @@ internal data class Reporter(val uid: String, val profile: UserProfile, val phon
 
 internal data class ReportDetails(val incidentType: String, val peopleCount: String,
     val landmark: String, val barangay: String, val notes: String, val lat: Double?,
-    val lng: Double?, val photos: List<ByteArray>)
+    val lng: Double?, val photos: List<ByteArray>,
+    /** v8: phone time each photo was taken (camera/EXIF) or picked, epoch ms, same order as [photos]. */
+    val photoTakenAt: List<Long> = emptyList(), val photoTimeSource: List<String> = emptyList())
 
 internal enum class Delivery { Pending, Confirmed }
 
@@ -126,6 +128,8 @@ internal class ReportingRepository @Inject constructor(
             "incidentType" to report.incidentType, "peopleCount" to report.peopleCount,
             "landmark" to report.landmark, "barangay" to report.barangay, "notes" to report.notes,
             "lat" to report.lat, "lng" to report.lng, "photos" to report.photos.map(Blob::fromBytes),
+            "photoTakenAt" to report.photoTakenAt.map { com.google.firebase.Timestamp(java.util.Date(it)) },
+            "photoTimeSource" to report.photoTimeSource,
         ))
         val listener = ref.addSnapshotListener(MetadataChanges.INCLUDE) { snap, _ ->
             if (snap?.metadata?.hasPendingWrites() == true) trySend(Delivery.Pending)

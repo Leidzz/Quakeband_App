@@ -1,6 +1,6 @@
 rules_version = '2';
 // =====================================================================
-// QuakeBand - Firestore security rules (Batch 4a: only the assigned team claims and updates, matches DATA_CONTRACT.md v5)
+// QuakeBand - Firestore security rules (Batch 4a: only the assigned team claims and updates, matches DATA_CONTRACT.md v8)
 //
 // Roles
 //   civilian        users/{uid}.role == 'civilian'  (email or anonymous sign-in)
@@ -164,7 +164,11 @@ service cloud.firestore {
       match /statusProofs/{proofId} {
         allow read: if isResponder();
         allow create: if isResponder() &&
-          request.resource.data.keys().hasOnly(['photo','stage','responderUid','createdAt']) &&
+          request.resource.data.keys().hasOnly(['photo','stage','responderUid','createdAt','takenAt','takenAtSource']) &&
+          // v8: optional phone time the photo was taken (camera/EXIF) or picked, and where that time came from
+          (!('takenAt' in request.resource.data) || (request.resource.data.takenAt is timestamp &&
+            request.resource.data.takenAt < request.time + duration.value(10, 'm'))) &&
+          (!('takenAtSource' in request.resource.data) || request.resource.data.takenAtSource in ['camera','exif','picked']) &&
           request.resource.data.photo is bytes && request.resource.data.photo.size() > 0 &&
           request.resource.data.photo.size() <= 200000 &&
           request.resource.data.responderUid == request.auth.uid && request.resource.data.createdAt == request.time &&
@@ -178,9 +182,22 @@ service cloud.firestore {
       function validPhoto(photos, i) {
         return photos.size() <= i || (photos[i] is bytes && photos[i].size() <= 200000);
       }
+      // v8: photoTakenAt / photoTimeSource are optional lists parallel to photos.
+      function validPhotoTime(times, i) {
+        return times.size() <= i || (times[i] is timestamp && times[i] < request.time + duration.value(10, 'm'));
+      }
+      function validPhotoSource(sources, i) {
+        return sources.size() <= i || sources[i] in ['camera','exif','picked'];
+      }
+      function validPhotoTimes(d) {
+        return (!('photoTakenAt' in d) || (d.photoTakenAt is list && d.photoTakenAt.size() == d.photos.size() &&
+            validPhotoTime(d.photoTakenAt, 0) && validPhotoTime(d.photoTakenAt, 1) && validPhotoTime(d.photoTakenAt, 2))) &&
+          (!('photoTimeSource' in d) || (d.photoTimeSource is list && d.photoTimeSource.size() == d.photos.size() &&
+            validPhotoSource(d.photoTimeSource, 0) && validPhotoSource(d.photoTimeSource, 1) && validPhotoSource(d.photoTimeSource, 2)));
+      }
       function validReport(d) {
         return d.keys().hasOnly(['deviceId','reporterUid','status','lat','lng','createdAt',
-          'updatedAt','incidentType','peopleCount','landmark','barangay','notes','photos']) &&
+          'updatedAt','incidentType','peopleCount','landmark','barangay','notes','photos','photoTakenAt','photoTimeSource']) &&
           d.reporterUid == request.auth.uid && d.status == 'DETECTED' &&
           d.createdAt == request.time && d.updatedAt == request.time &&
           d.deviceId is string && (d.deviceId == '' ||
@@ -192,7 +209,7 @@ service cloud.firestore {
             d.lng >= -180 && d.lng <= 180)) &&
           d.barangay is string && d.barangay.size() <= 200 &&
           d.notes is string && d.notes.size() <= 4000 && d.photos is list && d.photos.size() <= 3 &&
-          validPhoto(d.photos, 0) && validPhoto(d.photos, 1) && validPhoto(d.photos, 2);
+          validPhoto(d.photos, 0) && validPhoto(d.photos, 1) && validPhoto(d.photos, 2) && validPhotoTimes(d);
       }
       allow create: if signedIn()
         && id.matches('[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
@@ -373,6 +390,24 @@ service cloud.firestore {
         && changedKeys().hasOnly(['status'])
         && request.resource.data.status in ['assigned', 'completed', 'cancelled'];
       allow delete: if false;
+    }
+
+    // ----------------------------------------------------------------
+    // v8: FCM push token of a responder's phone (team assignment notifications)
+    //   Only the owner (an active responder) writes it; nobody reads other people's tokens.
+    //   The Cloud Function reads it with the Admin SDK, which bypasses these rules.
+    // ----------------------------------------------------------------
+    match /fcmTokens/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && isResponder() && responderDoc().role == 'responder'
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 4096
+        && request.resource.data.platform == 'android'
+        && request.resource.data.updatedAt == request.time;
+      // Signing out removes it, even if the account was deactivated meanwhile.
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
 
     // Lets the dashboard's activity feed read statusHistory across all incidents

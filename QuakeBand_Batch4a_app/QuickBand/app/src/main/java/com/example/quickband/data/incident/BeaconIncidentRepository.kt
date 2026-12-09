@@ -153,6 +153,8 @@ internal class BeaconIncidentRepository @Inject constructor(private val db: Fire
                         reporterUid = doc.getString("reporterUid").orEmpty(),
                         landmark = doc.getString("landmark").orEmpty(), barangay = doc.getString("barangay").orEmpty(),
                         photos = (doc.get("photos") as? List<*>).orEmpty().mapNotNull { (it as? com.google.firebase.firestore.Blob)?.toBytes() }.take(3),
+                        photoTakenAt = (doc.get("photoTakenAt") as? List<*>).orEmpty().map { (it as? Timestamp)?.toDate()?.time }.take(3),
+                        photoTimeSource = (doc.get("photoTimeSource") as? List<*>).orEmpty().map { it as? String }.take(3),
                         falseAlarmReason = doc.getString("falseAlarmReason").orEmpty())
                 }.flatMapLatest { record ->
                     if (record == null || record.device.isBlank()) flowOf(record)
@@ -222,7 +224,7 @@ internal class BeaconIncidentRepository @Inject constructor(private val db: Fire
     }
 
     suspend fun advance(id: String, uid: String, current: IncidentStatus, target: IncidentStatus, legacy: Boolean, evidence: ByteArray?,
-        claim: Boolean = false) {
+        claim: Boolean = false, evidenceTakenAt: Long? = null, evidenceSource: String? = null) {
         check(auth.currentUser?.uid == uid) { "Your account changed. Reopen the incident." }
         check(current.isValidTransitionTo(target)) { "Review the current status before updating." }
         val stamp = FieldValue.serverTimestamp()
@@ -247,7 +249,10 @@ internal class BeaconIncidentRepository @Inject constructor(private val db: Fire
         val proof = incident.collection("statusProofs").document()
         db.runBatch { batch ->
             batch.set(proof, mapOf("photo" to Blob.fromBytes(evidence), "stage" to target.name,
-                "responderUid" to uid, "createdAt" to stamp))
+                "responderUid" to uid, "createdAt" to stamp) +
+                // v8: when the photo was taken (camera/EXIF) or picked, phone time.
+                (if (evidenceTakenAt != null) mapOf("takenAt" to Timestamp(java.util.Date(evidenceTakenAt)),
+                    "takenAtSource" to (evidenceSource ?: "picked")) else emptyMap()))
             batch.update(incident, fields + ("statusProofId" to proof.id))
             batch.set(history, entry)
         }.await()
@@ -272,4 +277,6 @@ internal data class ResponseRecord(val uid: String, val identity: String, val de
     val landmark: String = "", val barangay: String = "", val photos: List<ByteArray> = emptyList(),
     val respondingName: String = "",
     /** v6: why it was closed as a false alarm (optional). */
-    val falseAlarmReason: String = "")
+    val falseAlarmReason: String = "",
+    /** v8: when each reporter photo was taken or picked (epoch ms, may be null), and how that time was found. */
+    val photoTakenAt: List<Long?> = emptyList(), val photoTimeSource: List<String?> = emptyList())

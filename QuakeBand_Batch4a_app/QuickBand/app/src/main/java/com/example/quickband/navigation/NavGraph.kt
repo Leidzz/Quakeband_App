@@ -478,6 +478,14 @@ fun NavGraph(
             val vm: AssignedIncidentsViewModel = hiltViewModel()
             val state by vm.uiState.collectAsStateWithLifecycle()
             val context = androidx.compose.ui.platform.LocalContext.current
+            // v8: ask once (Android 13+) so team assignment notifications can show.
+            val notifyPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+            LaunchedEffect(Unit) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                    context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    notifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
             LaunchedEffect(vm) {
                 vm.events.collect { event ->
                     when (event) {
@@ -581,7 +589,7 @@ fun NavGraph(
                     if (state.canAdvance) vm::review else null, onFind = {
                         entry.savedStateHandle["radarTarget"] = state.detail
                         navController.navigate(AppDestinations.PROXIMITY) { launchSingleTop = true }
-                    }, onClaim = vm::claim, claiming = state.claiming, photos = state.reporterPhotos,
+                    }, onClaim = vm::claim, claiming = state.claiming, photos = state.reporterPhotos, photoTimes = state.reporterPhotoTimes,
                     onFalseAlarm = vm::falseAlarm, closing = state.closing)
             }
         }

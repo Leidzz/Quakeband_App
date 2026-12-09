@@ -4,6 +4,7 @@
  */
 
 import { auth, db, secondaryAuth } from './firebase.js?v=2';
+import { createNotifier } from './notifications.js?v=1';
 import {
   onAuthStateChanged,
   signOut,
@@ -124,6 +125,10 @@ function formatTs(ts) {
   });
 }
 
+// v8: "Taken Dec 9, 2:32 PM" (camera or EXIF time) or "Added ... (no camera time)" for a picked photo.
+function photoTimeCaption(ts, source) {
+  return source === 'picked' ? `Added ${formatTsShort(ts)} (no camera time)` : `Taken ${formatTsShort(ts)}`;
+}
 function formatTsShort(ts) {
   if (!ts) return '—';
   const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -656,7 +661,16 @@ function populateFilterDropdowns() {
 /* ====================================================================
    INCIDENT LISTENER (onSnapshot — synced, not "live")
    ==================================================================== */
+// Bell, unread count, toast and beep for new SOS/reports and changes made from the phones.
+let notifier = null;
 function startIncidentListener() {
+  if (!notifier) notifier = createNotifier({
+    myUid: () => S.user?.uid || null,
+    squadLabel, responderName,
+    openIncident: (id) => openIncidentDetail(id),
+    toast: (msg, type) => showToast(msg, type),
+  });
+  else notifier.reset();
   // Ordering by either schema's timestamp on the server excludes the other schema.
   const unsub = onSnapshot(collection(db, 'incidents'), { includeMetadataChanges: true }, (snap) => {
     S.incidents = snap.docs.map(doc => {
@@ -693,6 +707,7 @@ function startIncidentListener() {
     renderIncidentOverview();
     renderReports();
     refreshOpenDetailModal();
+    try { notifier.ingest(snap); } catch (e) { console.error('Notifications error:', e); }
   }, (err) => {
     console.error('Incidents listener error:', err);
     setListenerCache('incidents', null);
@@ -1097,7 +1112,10 @@ async function openIncidentDetail(incidentId) {
 
   const reading = beaconReading(inc);
   const coords = reportCoords(inc);
-  const photos = Array.isArray(inc.photos) ? inc.photos.map(photoUrl).filter(Boolean) : [];
+  // v8: photoTakenAt / photoTimeSource are parallel to photos (time the photo was taken, or picked).
+  const photoEntries = Array.isArray(inc.photos)
+    ? inc.photos.map((b, i) => ({ u: photoUrl(b), t: inc.photoTakenAt?.[i], s: inc.photoTimeSource?.[i] })).filter(e => e.u) : [];
+  const photos = photoEntries.map(e => e.u);
   const squadIds = Object.keys(S.squads).sort((a, b) => squadLabel(a).localeCompare(squadLabel(b)));
   const teamOptions = (inc.assignedSquad ? '' : '<option value="">Select a team…</option>') + squadIds
     .map(id => `<option value="${escHtml(id)}" ${id === inc.assignedSquad || (!inc.assignedSquad && squadIds.length === 1) ? 'selected' : ''}>${escHtml(squadLabel(id))}</option>`).join('');
@@ -1175,7 +1193,7 @@ async function openIncidentDetail(incidentId) {
       <div class="bg-light p-3 rounded mb-3">
         <small class="text-muted d-block fw-bold mb-2">FROM THE REPORTER</small>
         ${photos.length ? `<div class="qb-photo-row">${photos.map((u, i) =>
-          `<button type="button" class="qb-photo" data-photo="${i}" aria-label="Open photo ${i + 1}"><img src="${u}" alt="Photo ${i + 1} from the reporter"></button>`).join('')}</div>` : '<div class="small text-muted">No photos sent.</div>'}
+          `<figure class="qb-proof"><button type="button" class="qb-photo" data-photo="${i}" aria-label="Open photo ${i + 1}"><img src="${u}" alt="Photo ${i + 1} from the reporter"></button>${photoEntries[i].t ? `<figcaption>${photoTimeCaption(photoEntries[i].t, photoEntries[i].s)}</figcaption>` : ''}</figure>`).join('')}</div>` : '<div class="small text-muted">No photos sent.</div>'}
         ${inc.notes ? `<p class="mb-1 mt-2">${escHtml(inc.notes)}</p>` : ''}
         ${inc.people_count ? `<div class="small text-muted mt-1">People who need help: ${escHtml(inc.people_count)}</div>` : ''}
         <div class="small mt-2" id="incidentReporterInfo">${inc.reporterUid ? 'Loading reporter…' : ''}</div>
@@ -1389,7 +1407,7 @@ async function loadIncidentExtras(inc) {
     box.innerHTML = `<div class="qb-photo-row">${proofs.map((p, i) => urls[i] ? `
       <figure class="qb-proof"><button type="button" class="qb-photo" data-proof="${i}" aria-label="Open ${escHtml(p.stage)} proof">
         <img src="${urls[i]}" alt="${escHtml(p.stage)} proof photo"></button>
-        <figcaption>${escHtml(statusLabel(normStatus(p.stage), inc.source_type))} · ${escHtml(responderName(p.responderUid))} · ${formatTsShort(p.createdAt)}</figcaption>
+        <figcaption>${escHtml(statusLabel(normStatus(p.stage), inc.source_type))} · ${escHtml(responderName(p.responderUid))} · ${p.takenAt ? photoTimeCaption(p.takenAt, p.takenAtSource) : formatTsShort(p.createdAt)}</figcaption>
       </figure>` : '').join('')}</div>`;
     box.querySelectorAll('[data-proof]').forEach(b => b.addEventListener('click', () => openPhoto(urls[Number(b.dataset.proof)])));
   } catch (err) {

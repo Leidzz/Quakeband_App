@@ -59,6 +59,8 @@ data class ReportPhoto(
     val status: PhotoStatus,
     val percent: Int = 0,
     val bitmap: Bitmap? = null,
+    /** v8: "Taken ..." label once the photo is ready. */
+    val takenLabel: String = "",
 )
 
 data class ReportingState(
@@ -177,6 +179,9 @@ fun ReportingScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             state.photos.forEach { PhotoTile(it, enabled, onRemovePhoto, onRetryPhoto) }
             if (state.photos.size < 3) AddPhotoTile(enabled, onAddPhoto)
+        }
+        state.photos.forEachIndexed { i, p ->
+            if (p.takenLabel.isNotBlank()) Text("Photo ${i + 1}: ${p.takenLabel}", color = QbMuted, fontSize = 13.sp)
         }
         Text("Up to 3 photos, only if it is safe.", color = QbMuted, fontSize = 13.sp)
     }

@@ -21,3 +21,6 @@ hs_err_pid*.log
 replay_pid*.log
 .DS_Store
 Thumbs.db
+
+# Cloud Functions dependencies
+node_modules/

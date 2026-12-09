@@ -1,4 +1,4 @@
-# QuakeBand Data Contract (v6, 2026-11-17)
+# QuakeBand Data Contract (v8, 2026-12-09)
 
 One contract for the firmware, the Android app, the web dashboard and `firestore.rules`.
 If any of them disagrees with this file, that code is wrong. This replaces `DATABASE_SCHEMA.md`.
@@ -64,7 +64,9 @@ may set it back to `DETECTED`, `LOCATED` or `ATTENDED` if it was a mistake. The 
 | `barangay` | string | max 200 chars |
 | `notes` | string | max 4000 chars |
 | `lat`, `lng` | number or null | phone location, both or neither |
-| `photos` | list of bytes | max 3, 200 KB each |
+| `photos` | list of bytes | max 3, 200 KB each; the date and time are burned into the bottom-right corner (v8) |
+| `photoTakenAt` | list of timestamps | v8, optional, same length and order as `photos`: phone time the photo was taken (camera, or the gallery photo's EXIF `DateTimeOriginal`), else the time it was picked; not later than server time + 10 min |
+| `photoTimeSource` | list of strings | v8, optional, same length as `photos`: `camera`, `exif` or `picked` |
 | `createdAt`, `updatedAt` | timestamp | server time |
 
 **Beacon incident** (ID = `BCN-<16 hex>-<yyyyMMdd>`, created by the Rescuer App on first detection)
@@ -107,7 +109,7 @@ How to tell the two apart: a beacon incident has `sourceType == "beacon"`; a civ
 These three snake_case names are kept as they are because the dashboard and old data already use them.
 
 ### `incidents/{id}/statusProofs/{proofId}`
-`photo` (bytes, max 200 KB), `stage` (`ATTENDED` or `RESCUED`), `responderUid`, `createdAt` (server time).
+`photo` (bytes, max 200 KB, date and time burned in since v8), `stage` (`ATTENDED` or `RESCUED`), `responderUid`, `createdAt` (server time), and (v8, optional) `takenAt` (timestamp: phone time the photo was taken or picked, same rule as `photoTakenAt`) and `takenAtSource` (`camera`, `exif` or `picked`).
 
 ### `incidents/{id}/statusHistory/{autoId}`
 One document per status change. `status` (uppercase stage, or `FALSE_ALARM`), `changed_by` (UID), `event_time` (phone time), `synced_at` (server time), and optionally `reason` (string, max 300, only with `FALSE_ALARM`). Both the app and the dashboard must write one on every change. The Activity Feed and Reports read these.
@@ -118,8 +120,10 @@ One document per status change. `status` (uppercase stage, or `FALSE_ALARM`), `c
 | `linkedUserId` | string | head responder (dashboard) |
 | `linkedAt` | timestamp | head responder |
 | `pairingCode` | string | head responder, last 6 hex of the Watch ID |
-| `batteryPercent` | int or null | Rescuer App after a scan |
-| `lastSeen` | timestamp | Rescuer App after a scan |
+| `batteryPercent` | int or null | Rescuer App after a scan, or (v7) the owner's app when it hears its own watch |
+| `lastSeen` | timestamp | Rescuer App after a scan, or (v7) the owner's app when it hears its own watch |
+
+**Live battery (v7).** Firmware 2.2.1 advertises in standby every 1 s (reason `0`), so the owner's app reads the battery while its Home screen is open and Bluetooth is on. It saves `batteryPercent` and `lastSeen` on a change, and at most every 5 minutes otherwise. The app shows "live" while it hears the watch, otherwise "as of <time>", or "Battery unknown" when no phone has seen the watch yet. Responders see standby watches as grey dots and never create incidents from them.
 
 ### `users/{uid}` (civilians)
 Created by the head responder (watch owners): `role` (`civilian`), `displayName`, `email`, `createdAt`, `first_name`, `last_name`, `barangay`, `contact_number`, `emergency_contact_name`, `emergency_contact_number`, `has_watch`, `active`, `updated_at`.
@@ -128,6 +132,13 @@ Created by the civilian (no watch, anonymous sign-in, on first report): `role` (
 
 ### `responders/{uid}`
 `first_name`, `last_name`, `responder_code`, `role` (`responder` or `head_responder`), `squad_id`, `active`, `created_at`, `updated_at`.
+
+### `fcmTokens/{uid}` (v8)
+FCM push token of a responder's phone, so the team hears about a new assignment. `token` (string, max 4096), `platform` (`android`), `updatedAt` (server time). Written by the responder's app after sign-in and when FCM rotates the token; deleted on sign-out. Only the owner can get, write or delete it. The Cloud Function reads it with the Admin SDK.
+
+**Assignment push (v8).** When `assignedSquad` is set or changed (or `assignedAt` changes) on an open incident, the Cloud Function `notifyTeamOnAssign` (`QuakeBand_Batch1d_web_rules/functions`) sends a data-only, high-priority FCM message `{type: "assignment", incidentId, uid, title, body}` to every active responder of that squad who has a token, except `assignedBy` and `detectedBy`. Dead tokens are deleted. The function needs the Blaze plan. Without it, the app falls back to a Firestore listener on the team's incidents that shows the same notification only while the app process is alive (open or recently in the background). Both use the incident id as the notification tag, so a phone never shows the same assignment twice.
+
+**Dashboard notifications (v8).** The dashboard's bell reads the existing `incidents` listener: new beacon SOS, new civilian report, and status, claim, false-alarm or team changes made by someone else. Read state is kept per browser (`localStorage`), not in Firestore.
 
 ### Team assignment (replaces `rescueAssignments`)
 No separate collection: the team is stored on the incident (`assignedSquad`, `assignedAt`, `assignedBy`). A responder's app lists the incidents whose `assignedSquad` equals the responder's `squad_id`.
@@ -144,6 +155,7 @@ Reference data, edited in the Firebase console only. `squads`: `squad_label`, `s
 | `devices` | read own | read, update battery and last seen | register, link, delete |
 | `users` | read and create own; edit own name and number (no watch) | read one at a time | list, create, edit, delete |
 | `responders` | none | read | create, edit, delete |
+| `fcmTokens` (v8) | none | own token only (write, delete) | none (does not use the app) |
 | team on an incident | none | read; set automatically on a beacon incident it creates | assign or change the team on an open incident |
 | reference data | none | read | read |
 

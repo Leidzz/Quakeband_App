@@ -91,6 +91,24 @@
 
       <!-- Right: Duty Status, Profile Box, & Mobile Nav Toggle -->
       <div class="qb-nav-right">
+        <!-- Notifications: new SOS / reports and changes from the phones -->
+        <div class="qb-notif">
+          <button type="button" class="qb-theme-toggle qb-notif-bell" id="qbNotifBell" aria-label="Notifications"
+            aria-haspopup="true" aria-expanded="false" aria-controls="qbNotifPanel">
+            <i class="bi bi-bell-fill" aria-hidden="true"></i>
+            <span class="qb-notif-count" id="qbNotifCount" hidden>0</span>
+          </button>
+          <div class="qb-notif-panel" id="qbNotifPanel" hidden role="region" aria-label="Notifications">
+            <div class="qb-notif-head">
+              <strong>Notifications</strong>
+              <div class="qb-notif-actions">
+                <button type="button" class="qb-notif-link" id="qbNotifMute" aria-pressed="false">Sound on</button>
+                <button type="button" class="qb-notif-link" id="qbNotifMarkAll">Mark all read</button>
+              </div>
+            </div>
+            <ul class="qb-notif-list" id="qbNotifList"></ul>
+          </div>
+        </div>
         <!-- Light / dark mode -->
         <button type="button" class="qb-theme-toggle" data-theme-toggle aria-label="Switch to dark mode">
           <i class="bi bi-moon-stars-fill qb-theme-moon" aria-hidden="true"></i>
@@ -512,7 +530,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- Main Dashboard Script (ES module — imports Firebase) -->
-  <script type="module" src="js/dashboard.js?v=11"></script>
+  <script type="module" src="js/dashboard.js?v=12"></script>
 </body>
 
 </html>

@@ -41,6 +41,15 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/proof_photo_paths" />
         </provider>
 
+        <!-- v8: FCM push when the head responder assigns an incident to this responder's team -->
+        <service android:name=".data.notify.QuakeBandMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="assignments" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

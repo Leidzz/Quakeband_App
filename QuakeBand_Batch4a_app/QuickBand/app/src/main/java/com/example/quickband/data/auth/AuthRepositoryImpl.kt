@@ -109,6 +109,13 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun signOut() {
+        // v8: a signed-out phone must stop getting the team's assignment pushes.
+        val user = firebaseAuth.currentUser
+        if (user != null && !user.isAnonymous) {
+            runCatching { db.collection("fcmTokens").document(user.uid).delete() }   // queued offline, never awaited
+            runCatching { kotlinx.coroutines.withTimeoutOrNull(3000) {
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().deleteToken().await() } }
+        }
         firebaseAuth.signOut()
     }
 }
