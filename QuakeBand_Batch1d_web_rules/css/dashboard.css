@@ -615,6 +615,23 @@ button {
   letter-spacing: -0.01em;
 }
 
+/* Minimal incident card: short report code at the end of the meta line, place name as the heading */
+.qb-incident-id-short {
+  margin-left: auto;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--qb-text-light);
+}
+.qb-card-left-tags .qb-card-incident-heading {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.qb-card-left-tags .qb-card-incident-heading .bi {
+  color: var(--qb-text-muted);
+}
+.qb-incident-card .qb-card-meta-line {
+  margin: 0.45rem 0 0;
+}
+
 .qb-tag-category {
   padding: 0.2rem 0.55rem;
   border-radius: var(--qb-radius-sm);

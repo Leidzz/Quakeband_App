@@ -813,49 +813,39 @@ function renderIncidentCard(inc) {
   const responding = inc.respondingUid ? responderName(inc.respondingUid) : '';
   const reading = beaconReading(inc);
   const lastUpdate = inc.status_updated_at ? formatTsShort(inc.status_updated_at) : '';
+  // Minimal card: place, type and status on top; one muted line with time, team, responder, last update.
+  // The barangay is shown only when it adds something the place name does not already say.
+  const brgy = incidentBarangay(inc);
+  const showBrgy = brgy && brgy !== '—' && brgy.toLowerCase() !== loc.toLowerCase();
+  const team = assignedTeam(inc);
+  const updated = lastUpdate
+    ? `Updated ${lastUpdate}${lastUpdater && lastUpdater !== responding ? ' by ' + escHtml(lastUpdater) : ''}`
+    : '';
 
   return `
-    <article class="qb-incident-card accent-${accent}" data-incident-id="${escHtml(inc.id)}" style="cursor:pointer;">
+    <article class="qb-incident-card accent-${accent}" data-incident-id="${escHtml(inc.id)}" style="cursor:pointer;" title="Open details">
       <div class="qb-card-top-row">
         <div class="qb-card-left-tags">
-          <span class="qb-incident-id">${escHtml(inc.id)}</span>
+          <h2 class="qb-card-incident-heading" title="${escHtml(sourceLabel(inc.source_type))}">
+            <i class="bi ${isBeacon ? 'bi-broadcast-pin' : 'bi-people'}"></i>
+            ${escHtml(loc)}${locNote ? ' — ' + escHtml(locNote) : ''}
+          </h2>
           <span class="qb-tag-category">${escHtml(cat)}</span>
           ${inc._pending ? PENDING_TAG : ''}
         </div>
         <div class="qb-card-right-tags">
-          <span class="qb-tag-source">
-            <i class="bi ${isBeacon ? 'bi-broadcast-pin' : 'bi-people'}"></i>
-            ${escHtml(sourceLabel(inc.source_type))}
-          </span>
           <span class="qb-tag-status-pill ${pillCls}">${escHtml(sLabel)}</span>
         </div>
       </div>
-      <div class="qb-card-main-content">
-        <div class="qb-card-info-col">
-          <div class="qb-card-meta-line">
-            <span><i class="bi bi-clock"></i> ${formatTs(inc.date_reported)}</span>
-            <span><i class="bi bi-geo-alt"></i> ${escHtml(loc)}</span>
-          </div>
-          <h2 class="qb-card-incident-heading">
-            <i class="bi bi-send text-red"></i> ${escHtml(loc)}${locNote ? ' — ' + escHtml(locNote) : ''}
-          </h2>
-          <p class="qb-card-incident-desc">${assignedTeam(inc)
-            ? `Team: <strong>${escHtml(assignedTeam(inc))}</strong> · `
-            : '<strong class="text-red">No team assigned</strong> · '}${responding
-            ? `Responding: <strong>${escHtml(responding)}</strong>`
-            : 'Nobody responding yet'}${lastUpdater
-            ? ` · Last update: ${escHtml(sLabel)} by ${escHtml(lastUpdater)} — ${lastUpdate}`
-            : (inc.people_count ? ` · ${escHtml(inc.people_count)} person(s) reported` : '')}</p>
-          ${reading ? `<p class="qb-card-incident-desc"><i class="bi bi-heart-pulse"></i> ${escHtml(reading)}${inc.lastDetectedAt ? ' · last detected ' + formatTsShort(inc.lastDetectedAt) : ''}</p>` : ''}
-        </div>
-        <div class="qb-card-action-block">
-          <span class="qb-incident-info-label">BARANGAY</span>
-          <span class="qb-incident-info-highlight">${escHtml(incidentBarangay(inc))}</span>
-          <button type="button" class="qb-btn-review-incident btn-review-trigger" data-id="${escHtml(inc.id)}">
-            View Details &rarr;
-          </button>
-        </div>
+      <div class="qb-card-meta-line">
+        <span><i class="bi bi-clock"></i> ${formatTs(inc.date_reported)}</span>
+        ${showBrgy ? `<span><i class="bi bi-geo-alt"></i> ${escHtml(brgy)}</span>` : ''}
+        <span>${team ? `<i class="bi bi-shield"></i> ${escHtml(team)}` : '<strong class="text-red">No team</strong>'}</span>
+        <span><i class="bi bi-person"></i> ${responding ? escHtml(responding) : 'Nobody responding'}</span>
+        ${updated ? `<span>${updated}</span>` : (inc.people_count ? `<span>${escHtml(inc.people_count)} person(s)</span>` : '')}
+        <span class="qb-incident-id-short" title="${escHtml(inc.id)}">#${escHtml(String(inc.id).slice(0, 8))}</span>
       </div>
+      ${reading ? `<p class="qb-card-incident-desc"><i class="bi bi-heart-pulse"></i> ${escHtml(reading)}${inc.lastDetectedAt ? ' · last detected ' + formatTsShort(inc.lastDetectedAt) : ''}</p>` : ''}
     </article>`;
 }
 
