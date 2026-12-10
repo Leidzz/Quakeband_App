@@ -35,15 +35,6 @@ class QuakeBandAdvertisementTest {
         assertEquals(BeaconPacket("QB-4821"), QuakeBandAdvertisement.parse("QB-4821", null))
     }
 
-    @Test fun readsOptionalSpo2AfterTheChipId() {
-        val base = byteArrayOf(0x51, 0x42, 2, 0, 72, 80, 9, 0xAB.toByte(), 0x08, 0, 0, 0, 0, 0, 0x7A)
-        assertNull(QuakeBandAdvertisement.parse(null, base)?.spo2)                        // old firmware: 15 bytes
-        assertEquals(BeaconPacket("QB-7A000000000008AB", 0, 72, 80, 97),
-            QuakeBandAdvertisement.parse(null, base + 97.toByte()))                         // v9: SpO2 97 %
-        assertNull(QuakeBandAdvertisement.parse(null, base + 0.toByte())?.spo2)           // 0 = no reading
-        assertNull(QuakeBandAdvertisement.parse(null, base + (-1).toByte())?.spo2)        // 255 is not a percent
-    }
-
     @Test fun summarizesWhatTheWatchReported() {
         assertEquals("Fall detected · Pulse 72 bpm · Battery 80%", beaconSummary("FALL", 72, 80))
         assertEquals("Manual SOS", beaconSummary("MANUAL", null, null))

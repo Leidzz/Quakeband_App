@@ -18,8 +18,6 @@ data class BeaconReading(
     val heartRate: Int? = null,
     /** 0-100, or null when the watch does not know its battery level. */
     val batteryPercent: Int? = null,
-    /** v9: blood oxygen %, or null when not sent. Supplementary, not a medical value. */
-    val spo2: Int? = null,
 ) {
     /** Firestore value for `triggerReason`, or null when the watch is not in SOS. */
     val triggerReason: String?

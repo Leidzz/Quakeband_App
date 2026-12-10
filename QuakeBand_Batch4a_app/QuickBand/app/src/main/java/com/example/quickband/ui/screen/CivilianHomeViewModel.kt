@@ -50,9 +50,7 @@ internal class CivilianHomeViewModel @Inject constructor(
     private var liveError: String? = null
     private var liveBattery: Int? = null
     private var liveAt = 0L
-    // v9: SpO2 from the same beacon, shown only while live (not saved anywhere).
-    private var liveSpo2: Int? = null
-    private var liveSpo2At = 0L
+    // Heart rate from the same beacon, shown only while live (not saved anywhere).
     private var liveHeart: Int? = null
     private var liveHeartAt = 0L
     private var savedBattery: Int? = null
@@ -125,7 +123,6 @@ internal class CivilianHomeViewModel @Inject constructor(
                     if (r.deviceId != mine) return@collect
                     r.batteryPercent?.let { liveBattery = it }
                     liveAt = r.timestamp
-                    r.spo2?.let { liveSpo2 = it; liveSpo2At = r.timestamp }
                     r.heartRate?.let { liveHeart = it; liveHeartAt = r.timestamp }
                     // Save on a change, and at most every 5 minutes otherwise.
                     if (r.batteryPercent != savedBattery || r.timestamp - savedAt > 5 * 60_000L) {
@@ -154,7 +151,6 @@ internal class CivilianHomeViewModel @Inject constructor(
         val battery = if (mineLive) liveBattery else watch?.batteryPercent?.takeIf { it in 0..100 }
         val batteryAt = if (mineLive) liveAt else storedAt
         val isLive = mineLive && live?.isActive == true && now - liveAt < 30_000
-        val spo2 = liveSpo2.takeIf { live?.isActive == true && now - liveSpo2At < 30_000 }
         val heart = liveHeart.takeIf { live?.isActive == true && now - liveHeartAt < 30_000 }
         val batteryNote = when {
             battery == null -> ""
@@ -192,7 +188,7 @@ internal class CivilianHomeViewModel @Inject constructor(
             showNoSignal = offline, watchId = watch?.deviceId ?: "—",
             connection = if (s.cached && watch != null) "Last known" else watch?.status?.replaceFirstChar { it.uppercase() } ?: "—",
             lastUpdate = watch?.lastSeen?.toDate()?.let { DateFormat.getDateTimeInstance().format(it) } ?: "—",
-            batteryPercent = battery, batteryNote = batteryNote, spo2Percent = spo2, heartRate = heart, liveHint = liveHint,
+            batteryPercent = battery, batteryNote = batteryNote, heartRate = heart, liveHint = liveHint,
             watchStatus = if (active && !s.cached && !offline) "Watch is working" else watch?.status ?: "Watch unavailable",
             reportNotice = notice, safetyNotice = tip)
     }

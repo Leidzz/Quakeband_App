@@ -45,7 +45,7 @@ internal class AndroidBleRepository @Inject constructor(@ApplicationContext priv
                 val accepted = id != null && result.rssi in -127..20 && age < 60_000
                 Log.d("QB_BLE", "result id=${id ?: "filtered"} rssi=${result.rssi} dBm timestamp=$timestamp accepted=$accepted")
                 if (packet != null && accepted) trySend(BeaconReading(packet.deviceId, result.rssi, timestamp, captured,
-                    packet.reason, packet.heartRate, packet.batteryPercent, packet.spo2))
+                    packet.reason, packet.heartRate, packet.batteryPercent))
             }
             override fun onBatchScanResults(results: MutableList<ScanResult>) {
                 results.forEach { onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, it) }
