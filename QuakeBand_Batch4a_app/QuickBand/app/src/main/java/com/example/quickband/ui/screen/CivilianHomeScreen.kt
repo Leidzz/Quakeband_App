@@ -43,6 +43,8 @@ data class CivilianHomeState(
     val batteryNote: String = "live",
     /** v9: live blood oxygen % from the watch beacon, or null (no reading, or not live). */
     val spo2Percent: Int? = null,
+    /** Live heart rate (bpm) from the watch beacon, or null (no reading, or not live). */
+    val heartRate: Int? = null,
     /** Shown under the battery when it is not live, e.g. "Tap to see live battery". */
     val liveHint: String? = null,
     val watchStatus: String = "Watch is working",
@@ -119,7 +121,7 @@ private fun WatchCard(state: CivilianHomeState, onClick: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("My watch · ${state.watchId}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                val battery = state.batteryPercent?.let { pct -> listOf("Battery $pct%", state.spo2Percent?.let { "SpO2 $it%" }.orEmpty(), state.batteryNote).filter { it.isNotBlank() }.joinToString(" · ") }
+                val battery = state.batteryPercent?.let { pct -> listOf("Battery $pct%", state.heartRate?.let { "Pulse $it bpm" }.orEmpty(), state.spo2Percent?.let { "SpO2 $it%" }.orEmpty(), state.batteryNote).filter { it.isNotBlank() }.joinToString(" · ") }
                     ?: "Battery unknown"
                 Text(battery, color = if (state.batteryPercent != null && state.batteryNote == "live") QbOkText else QbMuted, fontSize = 14.sp)
                 Text("Tap its screen 3 times to send an SOS", color = QbMuted, fontSize = 14.sp)
