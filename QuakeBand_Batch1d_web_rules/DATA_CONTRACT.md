@@ -32,12 +32,15 @@ Unchanged from the current firmware (protocol version 2). Manufacturer data, com
 | 5 | battery | `0-100` percent, `255` = unknown |
 | 6 | sequence | increments every publish |
 | 7-14 | chip ID | 8 bytes, little endian |
+| 15 | SpO2 (v9, optional) | blood oxygen percent, `0` = no reading. Older firmware sends 15 bytes without it. |
 
 - Watch ID = `QB-` + 16 uppercase hex digits (chip ID, most significant byte first). Same string as the advertised name.
 - Pairing code = the last 6 hex digits of the Watch ID.
 - The app creates a beacon incident only when `reason` is 1, 2 or 3.
 
 Mapping into Firestore: `reason` 1/2/3 becomes `triggerReason` `MANUAL`/`FALL`/`QUAKE`; heart rate `0` becomes `null`; battery `255` becomes `null`.
+
+SpO2 (v9) is shown live on the owner's Home screen next to the battery. Values outside 50-100 are ignored. It is not saved to Firestore. Firmware: make `md` 18 bytes and set `md[17] = spo2;` (index 17 counts the two company-ID bytes).
 
 ## 2. Collections
 
