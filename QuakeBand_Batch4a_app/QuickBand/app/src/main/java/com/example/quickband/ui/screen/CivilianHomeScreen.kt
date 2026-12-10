@@ -120,7 +120,7 @@ private fun WatchCard(state: CivilianHomeState, onClick: () -> Unit) {
                 val battery = state.batteryPercent?.let { pct -> listOf("Battery $pct%", state.batteryNote).filter { it.isNotBlank() }.joinToString(" · ") }
                     ?: "Battery unknown"
                 Text(battery, color = if (state.batteryPercent != null && state.batteryNote == "live") QbOkText else QbMuted, fontSize = 14.sp)
-                Text("Hold its button 3 s to send an SOS", color = QbMuted, fontSize = 14.sp)
+                Text("Tap its screen 3 times to send an SOS", color = QbMuted, fontSize = 14.sp)
                 state.liveHint?.let { Text(it, color = QbRedText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
             val ok = state.watchStatus == "Watch is working"

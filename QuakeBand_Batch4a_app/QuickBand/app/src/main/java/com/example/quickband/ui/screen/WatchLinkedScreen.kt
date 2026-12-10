@@ -31,7 +31,7 @@ fun WatchLinkedScreen(
             rememberVectorPainter(Icons.Filled.Check), QbOkBg, QbOkText,
             listOf("Watch" to state.deviceId,
                 "Battery" to if (state.batteryPercent in 0..100) "${state.batteryPercent}%" else "Unknown",
-                "Manual SOS" to "Hold the button 3 s"),
+                "Manual SOS" to "Tap the screen 3 times"),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LinearProgressIndicator(progress = { state.progressFraction.coerceIn(0f, 1f) },
